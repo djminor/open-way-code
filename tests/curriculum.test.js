@@ -177,7 +177,7 @@ for email in found_emails:
     });
   });
 
-  describe('Lesson 6 & 7 (Algorithmic Complexity & AI Co-Pilot)', () => {
+  describe('Lesson 6 & 8 (Algorithmic Complexity & AI Co-Pilot)', () => {
     test('Lesson 6 has middle earth map data and validates routing optimization', () => {
       const lesson6 = LESSONS_DATA.find(l => l.id === 6);
       expect(lesson6.files['stops.txt']).toBeDefined();
@@ -191,24 +191,24 @@ for email in found_emails:
       expect(lesson6.validate(lesson6.files['main.py'], starterOutput).message).toContain('not complete yet');
     });
 
-    test('Lesson 7 contains palindrome test verification', () => {
-      const lesson7 = LESSONS_DATA.find(l => l.id === 7);
-      expect(lesson7.files['main.py']).toBeDefined();
+    test('Lesson 8 contains palindrome test verification', () => {
+      const lesson8 = LESSONS_DATA.find(l => l.id === 8);
+      expect(lesson8.files['main.py']).toBeDefined();
 
       const validOutput = 'Testing AI-Generated Python Code...\n  PASS | racecar -> True\n  PASS | Racecar -> True\nAll automated verification checks passed!\n';
-      expect(lesson7.validate('', validOutput).pass).toBe(true);
-      expect(lesson7.validate('', 'Testing AI-Generated Python Code...\n  FAIL | Racecar -> False').pass).toBe(false);
+      expect(lesson8.validate('', validOutput).pass).toBe(true);
+      expect(lesson8.validate('', 'Testing AI-Generated Python Code...\n  FAIL | Racecar -> False').pass).toBe(false);
     });
   });
 
-  describe('Lessons 8 - 12 (Upcoming Modules)', () => {
+  describe('Lessons 7, 9 - 12 (Upcoming Modules)', () => {
     test('upcoming lessons return not done yet with helpful navigation hint', () => {
-      [8, 9, 10, 11, 12].forEach(id => {
+      [7, 9, 10, 11, 12].forEach(id => {
         const lesson = LESSONS_DATA.find(l => l.id === id);
         const result = lesson.validate();
         expect(result.pass).toBe(false);
         expect(result.message).toContain('coming soon');
-        expect(result.hint).toContain('Lessons 1 through 7');
+        expect(result.hint).toContain('active lesson');
       });
     });
   });

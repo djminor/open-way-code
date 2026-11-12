@@ -442,10 +442,10 @@ def get_distance(p1, p2):
   },
 
   // --------------------------------------------------------------------------
-  // LESSON 7
+  // LESSON 8
   // --------------------------------------------------------------------------
-  7: {
-    title: "Lesson 7: Leveraging AI in Coding: Co-Pilot Thinking",
+  8: {
+    title: "Lesson 8: Leveraging AI in Coding: Co-Pilot Thinking",
     goal: "Teach critical thinking in the AI era: prompt engineering, reviewing candidate AI code, and automated testing.",
     pacing: {
       hook: "10 mins — Prompting vs Architecting: AI can draft code in 2 seconds, but who verifies it?",
@@ -519,10 +519,11 @@ else:
   }
 };
 
-// Default instructor guides for lessons 8-12
-for (let id = 8; id <= 12; id++) {
+// Default instructor guides for upcoming lessons (7, 9, 10, 11, 12)
+const TBA_LESSON_IDS = [7, 9, 10, 11, 12];
+for (const id of TBA_LESSON_IDS) {
   INSTRUCTOR_GUIDES[id] = {
-    title: `Lesson ${id}: TBA Capstone & Applied Modules`,
+    title: id === 7 ? "Lesson 7: TBA: 2D Game Physics & Collisions" : `Lesson ${id}: TBA Capstone & Applied Modules`,
     goal: `Guide students through hands-on algorithmic problem solving in Lesson ${id}.`,
     pacing: {
       hook: "10 mins — Problem framing and real-world connection",

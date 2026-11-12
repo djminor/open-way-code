@@ -70,8 +70,8 @@ Because OpenWay Code runs entirely client-side, GitHub Pages will host it for fr
 | **04** | **Messy Data Cleanup with Regular Expressions** | Scraped HTML parsing, regex pattern matching with `re.findall()`, deduplication, and CSV export. | Python (`main.py` + `messy_page.html`) |
 | **05** | **Event Optimization: Greedy Scheduling** | Interval scheduling, sorting with custom keys, and the Earliest End Time greedy algorithm. | Python (`main.py` + `events.txt`) |
 | **06** | **Middle Earth Routing: Nearest Neighbor** | Coordinate mapping, Manhattan distance, and greedy path routing across Middle Earth locations. | Python (`main.py` + `stops.txt` + Map) |
-| **07** | **Leveraging AI in Coding: Co-Pilot Thinking** | Prompt engineering for programmers, reviewing AI-generated code, and unit testing suites. | Python (`main.py` + AI Guest Sandbox) |
-| **08** | **TBA: 2D Game Physics & Collisions** | Velocity, gravity, bouncing, and hitbox collision logic. | Python (`main.py`) |
+| **07** | **TBA: 2D Game Physics & Collisions** | Velocity, gravity, bouncing, and hitbox collision logic. | Python (`main.py`) |
+| **08** | **Leveraging AI in Coding: Co-Pilot Thinking** | Prompt engineering for programmers, reviewing AI-generated code, and unit testing suites. | Python (`main.py` + AI Guest Sandbox) |
 | **09** | **TBA: Live Data & Weather APIs** | Real-world API integration, JSON parsing, and handling data feeds. | Python (`main.py`) |
 | **10** | **TBA: Data Science & Statistics** | Statistical data analysis, averages, medians, and distribution summaries. | Python (`main.py`) |
 | **11** | **TBA: Cybersecurity Basics** | Encryption ciphers, hashing, and defense against malicious input. | Python (`main.py`) |

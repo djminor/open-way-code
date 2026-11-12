@@ -449,10 +449,10 @@ class CodingApp {
       this.filesStore[1]?.['main.py']?.includes("Robot Toast") ||
       !this.filesStore[1]?.['main.py']?.includes("TODO: Complete the comparator")
     );
-    const isOldLesson7 = lesson.id === 7 && (
-      this.filesStore[7]?.['main.py']?.includes("clean = text.replace")
+    const isOldLesson8 = lesson.id === 8 && (
+      this.filesStore[8]?.['main.py']?.includes("clean = text.replace")
     );
-    if (!this.filesStore[lesson.id] || Object.keys(this.filesStore[lesson.id]).length === 0 || isOldLesson1 || isOldLesson7) {
+    if (!this.filesStore[lesson.id] || Object.keys(this.filesStore[lesson.id]).length === 0 || isOldLesson1 || isOldLesson8) {
       this.filesStore[lesson.id] = { ...lesson.files };
     } else {
       // Ensure all expected files from lesson.files exist
@@ -557,7 +557,7 @@ class CodingApp {
       this.fileTabsContainer.appendChild(mapTab);
     }
 
-    if (lesson.id === 7) {
+    if (lesson.id === 8) {
       const aiTab = document.createElement('div');
       aiTab.className = `tab-pill ${this.activeView === 'ai' ? 'active' : ''}`;
       aiTab.innerHTML = `<span>🤖</span> <span>AI Guest Assistant</span>`;
@@ -1285,7 +1285,7 @@ class CodingApp {
   }
 
   // --------------------------------------------------------------------------
-  // AI Guest Assistant Simulator (Lesson 7) - Real-Time Streaming Educational Tutor & WebLLM
+  // AI Guest Assistant Simulator (Lesson 8) - Real-Time Streaming Educational Tutor & WebLLM
   // --------------------------------------------------------------------------
   toggleStudioAiMode() {
     if (this.studioAiMode === 'qwen') {
@@ -1406,7 +1406,7 @@ class CodingApp {
     this.aiChatInput.disabled = true;
     if (this.aiChatSendBtn) this.aiChatSendBtn.disabled = true;
 
-    const currentCode = this.filesStore[7]?.['main.py'] || '';
+    const currentCode = this.filesStore[8]?.['main.py'] || '';
 
     // If Qwen mode is active
     if (this.studioAiMode === 'qwen') {
@@ -1474,7 +1474,7 @@ To run local AI in Safari:<br>
           this.aiChatBody.appendChild(bubble);
           this.aiChatBody.scrollTop = this.aiChatBody.scrollHeight;
 
-          const systemPrompt = `You are an encouraging AI coding co-pilot in Lesson 7 of a middle/high school computer science class.
+          const systemPrompt = `You are an encouraging AI coding co-pilot in Lesson 8 of a middle/high school computer science class.
 The lesson objective is practicing "Critical Code Review of AI-generated solutions".
 When asked for a palindrome function, explain the logic simply and provide clean Python code in markdown blocks.
 Always encourage students to test edge cases like whitespace and capitalization.`;
@@ -1653,7 +1653,7 @@ When testing string functions, always consider:
 
     // 5. General debugging or hints
     if (p.includes('hint') || p.includes('stuck') || p.includes('help') || p.includes('fix') || p.includes('how to')) {
-      return `💡 <strong>2-Step Fix Strategy for Lesson 7:</strong><br><br>
+      return `💡 <strong>2-Step Fix Strategy for Lesson 8:</strong><br><br>
 1. <strong>Clean the input text:</strong>
 <code style="background:#070a0f; padding:6px 10px; display:block; border-radius:4px; font-family:var(--font-mono); margin:6px 0;">
 clean = text.replace(" ", "").lower()
@@ -1666,7 +1666,7 @@ Try typing this into your editor, then click <strong>Run ❯</strong>!`;
     }
 
     // Default friendly assistant
-    return `Great observation! In Lesson 7, our goal is to practice <strong>Critical Code Review</strong> of AI-generated solutions. Even when AI produces convincing code, real programmers verify edge cases like whitespace, capitalization, and empty inputs. Try asking: <em>"Can you review my code?"</em> or <em>"Explain [::-1]"</em>!`;
+    return `Great observation! In Lesson 8, our goal is to practice <strong>Critical Code Review</strong> of AI-generated solutions. Even when AI produces convincing code, real programmers verify edge cases like whitespace, capitalization, and empty inputs. Try asking: <em>"Can you review my code?"</em> or <em>"Explain [::-1]"</em>!`;
   }
 
   escapeHtml(str) {
