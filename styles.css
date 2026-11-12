@@ -3123,6 +3123,15 @@ body.playground-page {
   animation: fadeIn 0.15s ease-out;
 }
 
+.safari-webgpu-notice {
+  background: rgba(245, 158, 11, 0.08);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  border-radius: 6px;
+  padding: 12px 14px;
+  margin-top: 10px;
+}
+
+
 
 /* ==========================================================================
    Mobile Versioning (< 768px)

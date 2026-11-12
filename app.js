@@ -191,7 +191,7 @@ class CodingApp {
     this.studioAiMode = (typeof navigator !== 'undefined' && navigator.gpu) ? 'qwen' : 'offline';
     this.webLlmEngine = null;
     this.isWebLlmLoading = false;
-    this.webLlmModelId = 'Qwen2.5-Coder-0.5B-Instruct-q4f16_1-MLC';
+    this.webLlmModelId = 'Qwen2.5-Coder-0.5B-Instruct-q4f32_1-MLC';
     this.updateStudioAiModeBtn();
 
     // Middle Earth Map Slideshow Elements
@@ -1291,8 +1291,13 @@ class CodingApp {
     if (this.studioAiMode === 'qwen') {
       this.studioAiMode = 'offline';
     } else {
+      const isSafari = typeof navigator !== 'undefined' && /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
       if (typeof navigator === 'undefined' || !navigator.gpu) {
-        alert("⚠️ WebGPU is not supported or enabled on this browser/device. Studio will continue using the offline educational tutor!");
+        if (isSafari) {
+          alert("🧭 WebGPU is currently disabled in Safari!\n\nTo enable:\n1. Open Safari Settings (⌘,) > Advanced and check 'Show features for web developers'.\n2. In Mac menu bar: Develop > Feature Flags > enable 'WebGPU'.\n3. Reload this page!\n\n(Or use Chrome / Edge where WebGPU is enabled out-of-the-box).");
+        } else {
+          alert("⚠️ WebGPU is not supported or enabled on this browser/device. Studio will continue using the offline educational tutor!");
+        }
         this.studioAiMode = 'offline';
       } else {
         this.studioAiMode = 'qwen';
@@ -1303,15 +1308,39 @@ class CodingApp {
 
   updateStudioAiModeBtn() {
     if (!this.studioAiModeBtn) return;
+    const isSafari = typeof navigator !== 'undefined' && /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
+    const hasWebGpu = typeof navigator !== 'undefined' && !!navigator.gpu;
+
     if (this.studioAiMode === 'qwen') {
-      this.studioAiModeBtn.textContent = '🤖 Qwen 0.5B (Local)';
-      this.studioAiModeBtn.style.borderColor = 'rgba(56, 189, 248, 0.4)';
-      this.studioAiModeBtn.style.color = '#38bdf8';
+      if (isSafari && !hasWebGpu) {
+        this.studioAiModeBtn.textContent = 'Safari: Enable WebGPU ⚙️';
+        this.studioAiModeBtn.style.borderColor = 'rgba(245, 158, 11, 0.4)';
+        this.studioAiModeBtn.style.color = '#fbbf24';
+      } else {
+        this.studioAiModeBtn.textContent = '🤖 Qwen 0.5B (Local)';
+        this.studioAiModeBtn.style.borderColor = 'rgba(56, 189, 248, 0.4)';
+        this.studioAiModeBtn.style.color = '#38bdf8';
+      }
     } else {
       this.studioAiModeBtn.textContent = 'Offline Tutor';
       this.studioAiModeBtn.style.borderColor = 'rgba(168, 85, 247, 0.35)';
       this.studioAiModeBtn.style.color = '#c084fc';
     }
+  }
+
+  async getOptimalModelId() {
+    try {
+      if (typeof navigator !== 'undefined' && navigator.gpu) {
+        const adapter = await navigator.gpu.requestAdapter();
+        if (adapter && adapter.features && adapter.features.has('shader-f16')) {
+          return 'Qwen2.5-Coder-0.5B-Instruct-q4f16_1-MLC';
+        }
+      }
+    } catch (e) {
+      console.warn("Could not query GPU adapter features in Studio:", e);
+    }
+    // Safari and devices without shader-f16 support require q4f32_1
+    return 'Qwen2.5-Coder-0.5B-Instruct-q4f32_1-MLC';
   }
 
   async initWebLlmEngine(onProgress) {
@@ -1329,15 +1358,38 @@ class CodingApp {
 
     this.isWebLlmLoading = true;
     try {
+      const modelId = await this.getOptimalModelId();
+      this.webLlmModelId = modelId;
+
       const webllm = await import('https://esm.run/@mlc-ai/web-llm');
-      const engine = await webllm.CreateMLCEngine(
-        this.webLlmModelId,
-        {
-          initProgressCallback: (report) => {
-            if (onProgress) onProgress(report);
+      let engine;
+      try {
+        engine = await webllm.CreateMLCEngine(
+          modelId,
+          {
+            initProgressCallback: (report) => {
+              if (onProgress) onProgress(report);
+            }
           }
+        );
+      } catch (firstErr) {
+        if (modelId.includes('q4f16_1')) {
+          console.warn("[Studio WebLLM] q4f16 failed, falling back to q4f32_1:", firstErr);
+          const fallbackModel = 'Qwen2.5-Coder-0.5B-Instruct-q4f32_1-MLC';
+          this.webLlmModelId = fallbackModel;
+          engine = await webllm.CreateMLCEngine(
+            fallbackModel,
+            {
+              initProgressCallback: (report) => {
+                if (onProgress) onProgress(report);
+              }
+            }
+          );
+        } else {
+          throw firstErr;
         }
-      );
+      }
+
       this.webLlmEngine = engine;
       return engine;
     } finally {
@@ -1358,8 +1410,21 @@ class CodingApp {
 
     // If Qwen mode is active
     if (this.studioAiMode === 'qwen') {
+      const isSafari = typeof navigator !== 'undefined' && /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
       const hasWebGpu = typeof navigator !== 'undefined' && !!navigator.gpu;
       if (!hasWebGpu) {
+        if (isSafari) {
+          const bubble = document.createElement('div');
+          bubble.className = 'ai-bubble assistant';
+          bubble.innerHTML = `🧭 <strong>Safari: WebGPU is disabled by default.</strong><br>
+To run local AI in Safari:<br>
+1. Open <strong>Safari Settings (⌘,) &gt; Advanced</strong> &rarr; check <em>"Show features for web developers"</em>.<br>
+2. In the Mac menu bar: <strong>Develop &gt; Feature Flags</strong> &rarr; turn on <strong>WebGPU</strong>.<br>
+3. Reload this page! <em>(Or open in Google Chrome/Edge).</em><br><br>
+<em>Falling back to the Built-in Educational Tutor below:</em>`;
+          this.aiChatBody.appendChild(bubble);
+          this.aiChatBody.scrollTop = this.aiChatBody.scrollHeight;
+        }
         this.studioAiMode = 'offline';
         this.updateStudioAiModeBtn();
       } else {

@@ -28,13 +28,8 @@ class PlaygroundApp {
     this.isAiOpen = true;
 
     // AI Provider: 'webllm-qwen' | 'offline-tutor' | 'gemini'
-    // Default to in-browser Qwen 0.5B if WebGPU is available, else offline tutor
-    const savedProvider = localStorage.getItem(this.storageKeyAiProvider);
-    if (savedProvider) {
-      this.aiProvider = savedProvider;
-    } else {
-      this.aiProvider = (typeof navigator !== 'undefined' && navigator.gpu) ? 'webllm-qwen' : 'offline-tutor';
-    }
+    // Default to in-browser Qwen 0.5B (user can switch or enable WebGPU)
+    this.aiProvider = localStorage.getItem(this.storageKeyAiProvider) || 'webllm-qwen';
 
     this.geminiApiKey = localStorage.getItem(this.storageKeyApiKey) || '';
     this.geminiModel = localStorage.getItem(this.storageKeyModel) || 'gemini-2.0-flash';
@@ -43,7 +38,8 @@ class PlaygroundApp {
     // WebLLM Engine state (In-browser Qwen2.5-Coder-0.5B)
     this.webLlmEngine = null;
     this.isWebLlmLoading = false;
-    this.webLlmModelId = 'Qwen2.5-Coder-0.5B-Instruct-q4f16_1-MLC';
+    // Default to q4f32_1 for maximum cross-browser compatibility (does not require shader-f16)
+    this.webLlmModelId = 'Qwen2.5-Coder-0.5B-Instruct-q4f32_1-MLC';
 
     this.lastOutputBuffer = '';
     this.lastErrorBuffer = '';
@@ -382,6 +378,7 @@ print("Primes below 50:", primes_under_50)
     this.webllmProgressPercent = document.getElementById('webllmProgressPercent');
     this.webllmProgressFill = document.getElementById('webllmProgressFill');
     this.webllmProgressDetail = document.getElementById('webllmProgressDetail');
+    this.safariWebGpuNotice = document.getElementById('safariWebGpuNotice');
     this.geminiApiKeyInput = document.getElementById('geminiApiKeyInput');
     this.geminiModelSelect = document.getElementById('geminiModelSelect');
     this.btnSaveAiSettings = document.getElementById('btnSaveAiSettings');
@@ -525,6 +522,10 @@ print("Primes below 50:", primes_under_50)
 
     // AI Drawer Events
     if (this.btnAiSettings) this.btnAiSettings.addEventListener('click', () => this.toggleAiSettingsModal(true));
+    if (this.aiStatusTag) {
+      this.aiStatusTag.addEventListener('click', () => this.toggleAiSettingsModal(true));
+      this.aiStatusTag.style.cursor = 'pointer';
+    }
     if (this.btnCloseAiSettings) this.btnCloseAiSettings.addEventListener('click', () => this.toggleAiSettingsModal(false));
     if (this.aiSettingsModal) {
       this.aiSettingsModal.addEventListener('click', (e) => {
@@ -1005,16 +1006,26 @@ You can click any of the **quick chips** above, or type your question below!`);
   }
 
   checkWebGpuSupport() {
+    const isSafari = typeof navigator !== 'undefined' && /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
     const hasWebGpu = typeof navigator !== 'undefined' && !!navigator.gpu;
+
     if (this.webgpuStatusBadge) {
       if (hasWebGpu) {
         this.webgpuStatusBadge.textContent = '🟢 WebGPU Supported';
         this.webgpuStatusBadge.className = 'ai-badge-status supported';
+      } else if (isSafari) {
+        this.webgpuStatusBadge.textContent = '⚠️ WebGPU Disabled in Safari';
+        this.webgpuStatusBadge.className = 'ai-badge-status unsupported';
       } else {
         this.webgpuStatusBadge.textContent = '⚠️ WebGPU Not Detected';
         this.webgpuStatusBadge.className = 'ai-badge-status unsupported';
       }
     }
+
+    if (this.safariWebGpuNotice) {
+      this.safariWebGpuNotice.style.display = (isSafari && !hasWebGpu) ? 'block' : 'none';
+    }
+
     return hasWebGpu;
   }
 
@@ -1033,8 +1044,15 @@ You can click any of the **quick chips** above, or type your question below!`);
 
   updateAiStatusTag() {
     if (!this.aiStatusTag) return;
+    const isSafari = typeof navigator !== 'undefined' && /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
+    const hasWebGpu = typeof navigator !== 'undefined' && !!navigator.gpu;
+
     if (this.aiProvider === 'webllm-qwen') {
-      if (this.isWebLlmLoading) {
+      if (isSafari && !hasWebGpu) {
+        this.aiStatusTag.textContent = 'Safari: Enable WebGPU ⚙️';
+        this.aiStatusTag.style.borderColor = 'rgba(245, 158, 11, 0.4)';
+        this.aiStatusTag.style.color = '#fbbf24';
+      } else if (this.isWebLlmLoading) {
         this.aiStatusTag.textContent = '⏳ Loading Qwen...';
         this.aiStatusTag.style.borderColor = 'rgba(56, 189, 248, 0.4)';
         this.aiStatusTag.style.color = '#38bdf8';
@@ -1095,6 +1113,21 @@ You can click any of the **quick chips** above, or type your question below!`);
     this.renderAiMessage('assistant', `⚙️ AI settings updated! Current mode: **${modeName}**.`);
   }
 
+  async getOptimalModelId() {
+    try {
+      if (typeof navigator !== 'undefined' && navigator.gpu) {
+        const adapter = await navigator.gpu.requestAdapter();
+        if (adapter && adapter.features && adapter.features.has('shader-f16')) {
+          return 'Qwen2.5-Coder-0.5B-Instruct-q4f16_1-MLC';
+        }
+      }
+    } catch (e) {
+      console.warn("Could not query GPU adapter features, falling back to q4f32_1:", e);
+    }
+    // Safari and devices without shader-f16 support require q4f32_1 (32-bit float shaders)
+    return 'Qwen2.5-Coder-0.5B-Instruct-q4f32_1-MLC';
+  }
+
   async initWebLlmEngine(onProgress) {
     if (this.webLlmEngine) return this.webLlmEngine;
     if (this.isWebLlmLoading) {
@@ -1105,6 +1138,10 @@ You can click any of the **quick chips** above, or type your question below!`);
     }
 
     if (typeof navigator === 'undefined' || !navigator.gpu) {
+      const isSafari = typeof navigator !== 'undefined' && /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
+      if (isSafari) {
+        throw new Error("WebGPU is disabled in Safari. To enable: Safari Settings > Advanced > check 'Show features for web developers', then Develop > Feature Flags > enable 'WebGPU'.");
+      }
       throw new Error("WebGPU is not supported or enabled on this browser/device.");
     }
 
@@ -1112,15 +1149,40 @@ You can click any of the **quick chips** above, or type your question below!`);
     this.updateAiStatusTag();
 
     try {
+      const modelId = await this.getOptimalModelId();
+      this.webLlmModelId = modelId;
+      console.log(`[OpenWay WebLLM] Selected model precision: ${modelId}`);
+
       const webllm = await import('https://esm.run/@mlc-ai/web-llm');
-      const engine = await webllm.CreateMLCEngine(
-        this.webLlmModelId,
-        {
-          initProgressCallback: (report) => {
-            if (onProgress) onProgress(report);
+      let engine;
+      try {
+        engine = await webllm.CreateMLCEngine(
+          modelId,
+          {
+            initProgressCallback: (report) => {
+              if (onProgress) onProgress(report);
+            }
           }
+        );
+      } catch (firstErr) {
+        // If q4f16 failed (e.g. shader-f16 unsupported on Safari Metal), fall back to q4f32_1
+        if (modelId.includes('q4f16_1')) {
+          console.warn("[OpenWay WebLLM] q4f16 failed, falling back to q4f32_1 for Safari/GPU compatibility:", firstErr);
+          const fallbackModel = 'Qwen2.5-Coder-0.5B-Instruct-q4f32_1-MLC';
+          this.webLlmModelId = fallbackModel;
+          engine = await webllm.CreateMLCEngine(
+            fallbackModel,
+            {
+              initProgressCallback: (report) => {
+                if (onProgress) onProgress(report);
+              }
+            }
+          );
+        } else {
+          throw firstErr;
         }
-      );
+      }
+
       this.webLlmEngine = engine;
       return engine;
     } finally {
@@ -1131,7 +1193,12 @@ You can click any of the **quick chips** above, or type your question below!`);
 
   async preloadWebLlmModel() {
     if (!this.checkWebGpuSupport()) {
-      alert("⚠️ WebGPU is not supported or enabled on this browser. OpenWay Code will use the built-in offline educational tutor instead.");
+      const isSafari = typeof navigator !== 'undefined' && /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
+      if (isSafari) {
+        alert("🧭 WebGPU is currently disabled in Safari!\n\nTo enable:\n1. Open Safari Settings (⌘,) > Advanced and check 'Show features for web developers'.\n2. In the Mac menu bar, open Develop > Feature Flags > turn on 'WebGPU'.\n3. Reload this page!\n\n(Or use Google Chrome / Edge where WebGPU is on by default).");
+      } else {
+        alert("⚠️ WebGPU is not supported or enabled on this browser. OpenWay Code will use the built-in offline educational tutor instead.");
+      }
       return;
     }
 
@@ -1345,10 +1412,29 @@ You can click any of the **quick chips** above, or type your question below!`);
 
     // 1. In-Browser Local LLM Mode (Qwen2.5-Coder-0.5B via WebGPU)
     if (this.aiProvider === 'webllm-qwen') {
+      const isSafari = typeof navigator !== 'undefined' && /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
       const hasWebGpu = typeof navigator !== 'undefined' && !!navigator.gpu;
+
       if (!hasWebGpu) {
         const fallback = this.runOfflinePedagogicalTutor(userPrompt, intent, currentCode, lastError);
-        await this.streamAiMessage('assistant', `*(Notice: WebGPU is not supported or enabled on this browser. Switched to Built-in Offline Educational Tutor)*\n\n` + fallback);
+        if (isSafari) {
+          const safariHelp = `🧭 **Safari Notice: WebGPU is disabled by default in Safari**
+
+To run **Qwen2.5-Coder (Local LLM)** in Safari:
+1. Open **Safari > Settings (⌘,) > Advanced** → check **"Show features for web developers"**.
+2. In your Mac top menu bar, open **Develop > Feature Flags** (or Experimental Features) → turn on **WebGPU**.
+3. Reload this page!
+
+*(Or open OpenWay Code in **Google Chrome** or **Microsoft Edge** where WebGPU is already enabled by default).*
+
+---
+*While WebGPU is off, here is your answer from the built-in educational tutor:*
+
+` + fallback;
+          await this.streamAiMessage('assistant', safariHelp);
+        } else {
+          await this.streamAiMessage('assistant', `*(Notice: WebGPU is not supported or enabled on this browser. Switched to Built-in Offline Educational Tutor)*\n\n` + fallback);
+        }
         return;
       }
 
