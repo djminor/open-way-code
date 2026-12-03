@@ -201,9 +201,40 @@ for email in found_emails:
     });
   });
 
-  describe('Lessons 7, 9 - 12 (Upcoming Modules)', () => {
+  describe('Lesson 7 (2D Game Dev & Collision Bug Hunting)', () => {
+    test('Lesson 7 contains game.js, index.html, style.css and reproduces collision bug', () => {
+      const lesson7 = LESSONS_DATA.find(l => l.id === 7);
+      expect(lesson7).toBeDefined();
+      expect(lesson7.type).toBe('web-playground');
+      expect(lesson7.files['game.js']).toBeDefined();
+      expect(lesson7.files['index.html']).toBeDefined();
+      expect(lesson7.files['style.css']).toBeDefined();
+
+      // Starter code contains the bug (> rect2.y + rect2.height)
+      expect(lesson7.files['game.js']).toContain('rect1.y > rect2.y + rect2.height');
+
+      // Validation fails on starter code
+      const failResult = lesson7.validate(lesson7.files['game.js'], '', lesson7.files);
+      expect(failResult.pass).toBe(false);
+      expect(failResult.message).toContain('Collision bug is still active');
+
+      // Validation passes when bug is fixed
+      const fixedGameJs = lesson7.files['game.js'].replace(
+        'rect1.y > rect2.y + rect2.height',
+        'rect1.y < rect2.y + rect2.height'
+      );
+      const passResult = lesson7.validate(fixedGameJs, '', { 'game.js': fixedGameJs });
+      expect(passResult.pass).toBe(true);
+      expect(passResult.message).toContain('Outstanding work');
+
+      // Teacher solution validates cleanly
+      expect(lesson7.validate(lesson7.teacherSolution, '', { 'game.js': lesson7.teacherSolution }).pass).toBe(true);
+    });
+  });
+
+  describe('Lessons 9 - 12 (Upcoming Modules)', () => {
     test('upcoming lessons return not done yet with helpful navigation hint', () => {
-      [7, 9, 10, 11, 12].forEach(id => {
+      [9, 10, 11, 12].forEach(id => {
         const lesson = LESSONS_DATA.find(l => l.id === id);
         const result = lesson.validate();
         expect(result.pass).toBe(false);

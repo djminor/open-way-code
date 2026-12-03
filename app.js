@@ -684,7 +684,7 @@ class CodingApp {
     const files = this.filesStore[lesson.id] || {};
     const html = files['index.html'] || '';
     const css = files['style.css'] || '';
-    const js = files['script.js'] || '';
+    const js = files['game.js'] || files['script.js'] || '';
     const bundled = PlaygroundRunner.bundleWebPreview(html, css, js);
     this.previewIframe.srcdoc = bundled;
   }
@@ -775,7 +775,9 @@ class CodingApp {
     }
 
     if (lesson.validate) {
-      const targetCode = this.isWebLesson() ? (files['index.html'] || '') : (files['main.py'] || this.codeEditor.value);
+      const targetCode = this.isWebLesson() 
+        ? (files['game.js'] || files['script.js'] || files['index.html'] || '') 
+        : (files['main.py'] || this.codeEditor.value);
       const v = lesson.validate(targetCode, result.output || '', files);
       if (v.pass) {
         this.completedLessons.add(lesson.id);
@@ -1243,7 +1245,7 @@ class CodingApp {
     const btnInject = document.getElementById('btnInjectSolution');
     if (btnInject && lesson.teacherSolution) {
       btnInject.addEventListener('click', () => {
-        const targetFile = this.isWebLesson() ? 'index.html' : 'main.py';
+        const targetFile = (lesson.files && lesson.files['game.js']) ? 'game.js' : (this.isWebLesson() ? 'index.html' : 'main.py');
         this.filesStore[lesson.id][targetFile] = lesson.teacherSolution;
         localStorage.setItem('openway_files_v1', JSON.stringify(this.filesStore));
         this.currentActiveFile = targetFile;

@@ -1013,21 +1013,953 @@ print("Saved:                  " + str(round(unopt_dist - smart_dist, 2)) + " le
   },
 
   // --------------------------------------------------------------------------
-  // LESSON 7 (TBA)
+  // LESSON 7: 2D Game Dev - Physics & Bug Hunting
   // --------------------------------------------------------------------------
   {
     id: 7,
-    title: "TBA: 2D Game Physics & Collisions",
-    subtitle: "Simulating gravity, jump velocity, and collisions in code.",
+    title: "2D Game Dev: Bug Hunting & Collision Physics",
+    subtitle: "Simulate a 2D platformer in browser! Triage QA Bug #1042 and fix broken enemy collision physics.",
     category: "Game Dev",
     duration: "60 mins",
     icon: "🕹️",
-    type: "tba",
-    summary: "Upcoming module: Learn game loops, coordinate movement, and collision detection.",
-    contentHtml: `<p>This module is currently in preparation. Check back soon!</p>`,
-    challenge: `<p>Coming soon.</p>`,
-    files: { "main.py": `# Lesson 7: In preparation\nprint("Lesson 7 coming soon!")\n` },
-    validate: () => ({ pass: false, message: "This module is coming soon!", hint: "Select an active lesson in the guide menu to build real projects!" })
+    type: "web-playground",
+    summary: "Step into the shoes of a game developer receiving an urgent QA bug ticket. Reproduce the 'Ghost Enemy Glitch' in the browser preview, inspect Axis-Aligned Bounding Box (AABB) coordinate physics in game.js, and restore enemy collisions and stomping.",
+    contentHtml: `
+      <h3>🎮 The Scenario: QA Bug Ticket #1042</h3>
+      <div class="tip-box" style="border-left: 4px solid #ef4444; background: rgba(239, 68, 68, 0.08); padding: 12px 16px; margin: 12px 0; border-radius: 6px;">
+        <strong>📋 QA Playtest Incident Report: Ticket #1042</strong><br>
+        <strong>Severity:</strong> High (Gameplay Physics)<br>
+        <strong>Description:</strong> "During playtesting of Zone 1, the player character phases directly through patrol enemies as if they were ghosts! Stomp attacks do not register, and enemies inflict no damage."<br>
+        <strong>Steps to Reproduce:</strong> Switch to <strong>Live Web Preview</strong>, move right using arrow keys or [D], and touch the patrolling enemy.
+      </div>
+
+      <h4>How 2D Collision Detection Works (AABB)</h4>
+      <p>In 2D platformers, characters and enemies are enclosed in rectangular <strong>bounding boxes</strong> (Axis-Aligned Bounding Boxes, or AABB). Two boxes only collide if they overlap along <em>both</em> the horizontal (X) and vertical (Y) axes simultaneously:</p>
+
+      <ul>
+        <li><strong>Horizontal Overlap (X-Axis):</strong><br>
+          <code>rect1.x &lt; rect2.x + rect2.width &amp;&amp; rect1.x + rect1.width &gt; rect2.x</code>
+        </li>
+        <li><strong>Vertical Overlap (Y-Axis):</strong><br>
+          <code>rect1.y &lt; rect2.y + rect2.height &amp;&amp; rect1.y + rect1.height &gt; rect2.y</code>
+        </li>
+      </ul>
+
+      <p><em>Remember:</em> In computer screen coordinates, <strong>Y = 0 is at the top</strong> and increases downwards toward the ground!</p>
+    `,
+    challenge: `
+      <strong>🎯 Your Mission: Triage & Fix the Collision Bug</strong>
+      <ol>
+        <li>Switch to the <strong>Live Web Preview</strong> tab and run into the patrolling enemy. Notice how your character phases right through!</li>
+        <li>Inspect <code>game.js</code> and locate the <code>checkCollision(rect1, rect2)</code> function.</li>
+        <li>Spot the operator typo in the Y-axis boundary check: notice how <code>rect1.y &gt; rect2.y + rect2.height</code> accidentally tests if the top of rect1 is <em>below</em> rect2's bottom!</li>
+        <li>Change <code>&gt;</code> to <code>&lt;</code> so <code>rect1.y &lt; rect2.y + rect2.height</code> correctly checks for vertical overlap.</li>
+        <li>Test in <strong>Live Web Preview</strong>: jump onto the patrol enemy from above to stomp it, avoid side collisions, and reach the goal post!</li>
+      </ol>
+    `,
+    files: {
+      "game.js": `// ============================================================================
+// LESSON 7: 2D PLATFORMER ENGINE & COLLISION PHYSICS
+// QA Ticket #1042: Broken Enemy Collision Detection
+// ============================================================================
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+// --- GAME STATE ---
+let score = 0;
+let coins = 0;
+let lives = 3;
+let gameState = 'playing'; // 'playing', 'gameover', 'victory'
+let showHitboxes = false;
+
+// --- PHYSICS CONSTANTS ---
+const GRAVITY = 0.45;
+const FRICTION = 0.82;
+const JUMP_FORCE = -9.2;
+const MOVE_SPEED = 3.6;
+
+// --- INPUT CONTROLS ---
+const keys = { left: false, right: false, up: false };
+
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
+  if (e.code === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
+  if (e.code === 'ArrowUp' || e.code === 'Space' || e.key === 'w' || e.key === 'W') {
+    keys.up = true;
+    e.preventDefault();
+  }
+  if (e.key === 'b' || e.key === 'B') showHitboxes = !showHitboxes;
+  if ((e.key === 'r' || e.key === 'R') && gameState !== 'playing') resetGame();
+});
+
+window.addEventListener('keyup', (e) => {
+  if (e.code === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+  if (e.code === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+  if (e.code === 'ArrowUp' || e.code === 'Space' || e.key === 'w' || e.key === 'W') keys.up = false;
+});
+
+// UI Button helpers
+window.gameInput = {
+  left: (pressed) => { keys.left = pressed; },
+  right: (pressed) => { keys.right = pressed; },
+  jump: () => {
+    if (player.onGround && gameState === 'playing') {
+      player.vy = JUMP_FORCE;
+      player.onGround = false;
+    }
+  },
+  toggleHitboxes: () => { showHitboxes = !showHitboxes; },
+  restart: () => { resetGame(); }
+};
+
+// ============================================================================
+// 🎯 MISSION TARGET: COLLISION DETECTION FUNCTION
+// ============================================================================
+/**
+ * Axis-Aligned Bounding Box (AABB) Collision Detection
+ * Checks if two rectangular bounding boxes overlap on BOTH the X and Y axes.
+ *
+ * @param {Object} rect1 - { x, y, width, height }
+ * @param {Object} rect2 - { x, y, width, height }
+ * @returns {boolean} - true if colliding, false otherwise
+ */
+function checkCollision(rect1, rect2) {
+  // 1. Horizontal Overlap (X-Axis):
+  // rect1's left edge is before rect2's right edge AND rect1's right edge is after rect2's left edge
+  const overlapX = rect1.x < rect2.x + rect2.width && rect1.x + rect1.width > rect2.x;
+
+  // 2. Vertical Overlap (Y-Axis):
+  // ⚠️ BUG ALERT (QA Bug Ticket #1042):
+  // In computer graphics, Y increases DOWNWARDS towards the bottom of the screen.
+  // The first condition below accidentally checks if rect1's top is BELOW rect2's bottom (> rect2.y + rect2.height)!
+  // Because rect1's top cannot be below rect2's bottom while overlapping,
+  // this check ALWAYS returns false, making enemies untouchable ghosts!
+  //
+  // TODO: Fix the comparison operator below (change '>' to '<') so vertical overlap works!
+  const overlapY = rect1.y > rect2.y + rect2.height && rect1.y + rect1.height > rect2.y;
+
+  return overlapX && overlapY;
+}
+
+// ============================================================================
+// WORLD OBJECTS & ENTITIES
+// ============================================================================
+let player = {
+  x: 40,
+  y: 240,
+  width: 22,
+  height: 30,
+  vx: 0,
+  vy: 0,
+  onGround: false,
+  facing: 1, // 1 = right, -1 = left
+  walkCycle: 0,
+  invulnerableTimer: 0
+};
+
+const platforms = [
+  // Solid ground floor:
+  { x: 0, y: 310, width: 640, height: 50, type: 'ground' },
+  // Floating platforms:
+  { x: 130, y: 230, width: 90, height: 16, type: 'brick' },
+  { x: 250, y: 190, width: 26, height: 26, type: 'starbox', hit: false, bump: 0 },
+  { x: 320, y: 160, width: 110, height: 16, type: 'brick' },
+  { x: 470, y: 220, width: 80, height: 16, type: 'brick' }
+];
+
+const coinsList = [
+  { x: 165, y: 195, width: 16, height: 16, collected: false, spin: 0 },
+  { x: 365, y: 125, width: 16, height: 16, collected: false, spin: 0 }
+];
+
+let enemies = [
+  { x: 270, y: 290, width: 24, height: 20, vx: -1.2, minX: 160, maxX: 430, alive: true, squashed: 0, walk: 0 },
+  { x: 350, y: 140, width: 24, height: 20, vx: 1.0, minX: 320, maxX: 406, alive: true, squashed: 0, walk: 0 }
+];
+
+const goalPost = {
+  x: 590,
+  y: 110,
+  width: 10,
+  height: 200,
+  flagY: 120,
+  reached: false
+};
+
+let floatingTexts = [];
+
+function resetGame() {
+  score = 0;
+  coins = 0;
+  lives = 3;
+  gameState = 'playing';
+  player.x = 40;
+  player.y = 240;
+  player.vx = 0;
+  player.vy = 0;
+  player.invulnerableTimer = 0;
+  goalPost.reached = false;
+  goalPost.flagY = 120;
+  platforms.forEach(p => { if (p.type === 'starbox') p.hit = false; });
+  coinsList.forEach(c => { c.collected = false; });
+  enemies = [
+    { x: 270, y: 290, width: 24, height: 20, vx: -1.2, minX: 160, maxX: 430, alive: true, squashed: 0, walk: 0 },
+    { x: 350, y: 140, width: 24, height: 20, vx: 1.0, minX: 320, maxX: 406, alive: true, squashed: 0, walk: 0 }
+  ];
+  floatingTexts = [];
+}
+
+// ============================================================================
+// GAME LOOP: UPDATE & PHYSICS
+// ============================================================================
+function update() {
+  if (gameState !== 'playing') return;
+
+  // 1. Horizontal Movement
+  if (keys.left) {
+    player.vx = -MOVE_SPEED;
+    player.facing = -1;
+    player.walkCycle += 0.2;
+  } else if (keys.right) {
+    player.vx = MOVE_SPEED;
+    player.facing = 1;
+    player.walkCycle += 0.2;
+  } else {
+    player.vx *= FRICTION;
+    if (Math.abs(player.vx) < 0.1) player.vx = 0;
+  }
+
+  // 2. Jump Impulse
+  if (keys.up && player.onGround) {
+    player.vy = JUMP_FORCE;
+    player.onGround = false;
+  }
+
+  // 3. Gravity Acceleration
+  player.vy += GRAVITY;
+  if (player.vy > 10) player.vy = 10;
+
+  // Move X
+  player.x += player.vx;
+  if (player.x < 0) player.x = 0;
+  if (player.x + player.width > canvas.width) player.x = canvas.width - player.width;
+
+  // Move Y
+  player.y += player.vy;
+  player.onGround = false;
+
+  // 4. Platform Collisions
+  for (const plat of platforms) {
+    // Check horizontal overlap with platform
+    if (player.x + player.width > plat.x && player.x < plat.x + plat.width) {
+      // Landing on top of platform
+      if (player.vy > 0 && player.y + player.height >= plat.y && player.y + player.height - player.vy <= plat.y + 12) {
+        player.y = plat.y - player.height;
+        player.vy = 0;
+        player.onGround = true;
+      }
+      // Bumping head against underside of block
+      else if (player.vy < 0 && player.y <= plat.y + plat.height && player.y - player.vy >= plat.y + plat.height - 8) {
+        player.y = plat.y + plat.height;
+        player.vy = 1;
+        if (plat.type === 'starbox' && !plat.hit) {
+          plat.hit = true;
+          plat.bump = 8;
+          coins += 1;
+          score += 100;
+          floatingTexts.push({ text: "+100 (STAR ORB!)", x: plat.x - 16, y: plat.y - 12, alpha: 1.0, color: "#38bdf8" });
+        }
+      }
+    }
+  }
+
+  // Decay power block bounce
+  platforms.forEach(p => {
+    if (p.bump > 0) p.bump -= 0.5;
+  });
+
+  // 5. Coin Pickups
+  coinsList.forEach(coin => {
+    if (!coin.collected && checkCollision(player, coin)) {
+      coin.collected = true;
+      coins += 1;
+      score += 50;
+      floatingTexts.push({ text: "+50", x: coin.x, y: coin.y - 10, alpha: 1.0, color: "#fbbf24" });
+    }
+    coin.spin = (coin.spin + 0.1) % (Math.PI * 2);
+  });
+
+  // 6. Goal Post Victory Check
+  if (!goalPost.reached && checkCollision(player, goalPost)) {
+    goalPost.reached = true;
+    score += 1000;
+    gameState = 'victory';
+    floatingTexts.push({ text: "ZONE CLEARED! +1000", x: 220, y: 160, alpha: 1.0, color: "#34d399" });
+  }
+
+  // 7. Enemy Updates & Collisions
+  enemies.forEach(enemy => {
+    if (!enemy.alive) {
+      if (enemy.squashed > 0) enemy.squashed -= 1;
+      return;
+    }
+
+    // Patrol back and forth
+    enemy.x += enemy.vx;
+    enemy.walk += 0.15;
+    if (enemy.x <= enemy.minX || enemy.x + enemy.width >= enemy.maxX) {
+      enemy.vx = -enemy.vx;
+    }
+
+    // Process collision result using AABB
+    if (checkCollision(player, enemy)) {
+      // Stomp Attack: Is player falling from above onto the top of the enemy?
+      const playerBottom = player.y + player.height;
+      const prevBottom = playerBottom - player.vy;
+      const isStomp = player.vy > 0 && prevBottom <= enemy.y + 8 && playerBottom >= enemy.y;
+      if (isStomp) {
+        enemy.alive = false;
+        enemy.squashed = 35;
+        player.vy = -7.5; // Bounce upward
+        score += 200;
+        floatingTexts.push({ text: "STOMP! +200", x: enemy.x - 8, y: enemy.y - 12, alpha: 1.0, color: "#f59e0b" });
+      } else if (player.invulnerableTimer <= 0) {
+        // Player takes damage from side
+        lives -= 1;
+        player.invulnerableTimer = 60; // 1 second invulnerability
+        player.vy = -4;
+        player.vx = player.x < enemy.x ? -4.5 : 4.5; // Knockback
+        floatingTexts.push({ text: "OUCH! -1 ❤️", x: player.x, y: player.y - 15, alpha: 1.0, color: "#ef4444" });
+
+        if (lives <= 0) {
+          gameState = 'gameover';
+        }
+      }
+    }
+  });
+
+  // Invulnerability timer decay
+  if (player.invulnerableTimer > 0) player.invulnerableTimer -= 1;
+
+  // Update floating texts
+  for (let i = floatingTexts.length - 1; i >= 0; i--) {
+    floatingTexts[i].y -= 0.6;
+    floatingTexts[i].alpha -= 0.02;
+    if (floatingTexts[i].alpha <= 0) floatingTexts.splice(i, 1);
+  }
+}
+
+// ============================================================================
+// RENDER ENGINE (RETRO ARCADE 2D)
+// ============================================================================
+function draw() {
+  // 1. Sky Background
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+  skyGrad.addColorStop(0, '#1e1b4b');
+  skyGrad.addColorStop(0.6, '#312e81');
+  skyGrad.addColorStop(1, '#4338ca');
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Background Nebula / Clouds
+  ctx.fillStyle = 'rgba(129, 140, 248, 0.2)';
+  [[80, 50, 45], [260, 40, 55], [480, 60, 40]].forEach(([cx, cy, cr]) => {
+    ctx.beginPath();
+    ctx.arc(cx, cy, cr * 0.4, 0, Math.PI * 2);
+    ctx.arc(cx + 20, cy - 8, cr * 0.5, 0, Math.PI * 2);
+    ctx.arc(cx + 45, cy, cr * 0.4, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Background Hills / Silhouettes
+  ctx.fillStyle = '#1e1b4b';
+  ctx.beginPath();
+  ctx.arc(100, 310, 80, Math.PI, 0);
+  ctx.fill();
+  ctx.fillStyle = '#0f172a';
+  ctx.beginPath();
+  ctx.arc(380, 310, 110, Math.PI, 0);
+  ctx.fill();
+
+  // 2. Platforms & Blocks
+  platforms.forEach(p => {
+    if (p.type === 'ground') {
+      // Surface line (cyan tech grass)
+      ctx.fillStyle = '#06b6d4';
+      ctx.fillRect(p.x, p.y, p.width, 6);
+      // Dark slate earth
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(p.x, p.y + 6, p.width, p.height - 6);
+      // Cyber grid lines
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < canvas.width; x += 32) {
+        ctx.strokeRect(x, p.y + 6, 32, 14);
+        ctx.strokeRect(x + 16, p.y + 20, 32, 14);
+      }
+    } else if (p.type === 'brick') {
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(p.x, p.y, p.width, p.height);
+      ctx.strokeStyle = '#475569';
+      ctx.strokeRect(p.x, p.y, p.width, p.height);
+      ctx.fillStyle = '#06b6d4';
+      ctx.fillRect(p.x, p.y, p.width, 2);
+    } else if (p.type === 'starbox') {
+      const yOffset = p.y - (p.bump || 0);
+      ctx.fillStyle = p.hit ? '#475569' : '#0284c7';
+      ctx.fillRect(p.x, yOffset, p.width, p.height);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.strokeRect(p.x, yOffset, p.width, p.height);
+      // Star icon
+      ctx.fillStyle = p.hit ? '#94a3b8' : '#38bdf8';
+      ctx.font = 'bold 14px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(p.hit ? '•' : '★', p.x + p.width / 2, yOffset + 18);
+    }
+  });
+
+  // 3. Floating Energy Coins
+  coinsList.forEach(c => {
+    if (c.collected) return;
+    ctx.save();
+    ctx.translate(c.x + c.width / 2, c.y + c.height / 2);
+    ctx.scale(Math.cos(c.spin), 1);
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.arc(0, 0, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#bae6fd';
+    ctx.stroke();
+    ctx.restore();
+  });
+
+  // 4. Goal Beacon Post
+  ctx.fillStyle = '#0284c7';
+  ctx.fillRect(goalPost.x, goalPost.y, goalPost.width, goalPost.height);
+  // Glowing cyan top beacon
+  ctx.fillStyle = '#38bdf8';
+  ctx.beginPath();
+  ctx.arc(goalPost.x + goalPost.width / 2, goalPost.y - 6, 8, 0, Math.PI * 2);
+  ctx.fill();
+  // Cyan goal banner
+  ctx.fillStyle = '#06b6d4';
+  ctx.beginPath();
+  ctx.moveTo(goalPost.x + goalPost.width, goalPost.flagY);
+  ctx.lineTo(goalPost.x + goalPost.width + 30, goalPost.flagY + 12);
+  ctx.lineTo(goalPost.x + goalPost.width, goalPost.flagY + 24);
+  ctx.fill();
+
+  // 5. Enemies (Patrol Slimes)
+  enemies.forEach(e => {
+    if (!e.alive && e.squashed <= 0) return;
+
+    if (!e.alive) {
+      // Squashed Slime (puddle)
+      ctx.fillStyle = '#7c3aed';
+      ctx.fillRect(e.x - 2, e.y + 14, e.width + 4, 6);
+      ctx.fillStyle = '#c4b5fd';
+      ctx.font = '10px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('> <', e.x + e.width / 2, e.y + 19);
+      return;
+    }
+
+    // Slime Dome Body
+    ctx.fillStyle = '#8b5cf6';
+    ctx.beginPath();
+    ctx.arc(e.x + 12, e.y + 10, 10, Math.PI, 0);
+    ctx.lineTo(e.x + 22, e.y + 18);
+    ctx.lineTo(e.x + 2, e.y + 18);
+    ctx.closePath();
+    ctx.fill();
+
+    // Glossy light highlight
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+    ctx.beginPath();
+    ctx.arc(e.x + 9, e.y + 7, 4, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Eyes looking forward
+    const eyeDir = e.vx > 0 ? 2 : -2;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(e.x + 6 + eyeDir, e.y + 8, 4, 5);
+    ctx.fillRect(e.x + 14 + eyeDir, e.y + 8, 4, 5);
+    ctx.fillStyle = '#1e1b4b';
+    ctx.fillRect(e.x + 8 + eyeDir, e.y + 10, 2, 3);
+    ctx.fillRect(e.x + 16 + eyeDir, e.y + 10, 2, 3);
+  });
+
+  // 6. Player (Pixel Person Sprite)
+  if (player.invulnerableTimer === 0 || Math.floor(player.invulnerableTimer / 4) % 2 === 0) {
+    ctx.save();
+    ctx.translate(player.x + player.width / 2, player.y + player.height / 2);
+    if (player.facing === -1) ctx.scale(-1, 1);
+
+    // --- HAIR (Warm Brown) ---
+    ctx.fillStyle = '#451a03';
+    ctx.fillRect(-7, -15, 14, 5); // Hair top
+    ctx.fillRect(-8, -13, 4, 8);  // Hair back
+
+    // --- HEAD / FACE (Skin Tone) ---
+    ctx.fillStyle = '#fed7aa';
+    ctx.fillRect(-5, -11, 12, 9);
+
+    // Eye (White with dark pupil looking forward)
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(1, -9, 4, 4);
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(3, -8, 2, 3);
+
+    // Smile
+    ctx.fillStyle = '#b45309';
+    ctx.fillRect(2, -4, 3, 1);
+
+    // --- TORSO / SHIRT (Teal / Cyan Jersey) ---
+    ctx.fillStyle = '#0284c7';
+    ctx.fillRect(-6, -2, 12, 10);
+    // Collar detail
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(-3, -2, 6, 2);
+
+    // --- ARMS & HANDS ---
+    ctx.fillStyle = '#0284c7';
+    if (!player.onGround) {
+      // Jump Pose: Back arm trailing, front arm raised pumping!
+      ctx.fillRect(-8, -2, 3, 7);
+      ctx.fillRect(5, -6, 4, 7);
+      ctx.fillStyle = '#fed7aa';
+      ctx.fillRect(-8, 5, 3, 3);
+      ctx.fillRect(5, -9, 4, 3);
+    } else if (Math.abs(player.vx) > 0.1) {
+      // Running arm swing
+      const armSwing = Math.sin(player.walkCycle) * 4;
+      ctx.fillRect(-8, -1 - armSwing, 3, 7);
+      ctx.fillRect(5, -1 + armSwing, 3, 7);
+      ctx.fillStyle = '#fed7aa';
+      ctx.fillRect(-8, 6 - armSwing, 3, 3);
+      ctx.fillRect(5, 6 + armSwing, 3, 3);
+    } else {
+      // Standing arms
+      ctx.fillRect(-8, -1, 3, 8);
+      ctx.fillRect(5, -1, 3, 8);
+      ctx.fillStyle = '#fed7aa';
+      ctx.fillRect(-8, 7, 3, 3);
+      ctx.fillRect(5, 7, 3, 3);
+    }
+
+    // --- BELT ---
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(-6, 8, 12, 2);
+
+    // --- LEGS & SHOES ---
+    ctx.fillStyle = '#334155';
+    if (!player.onGround) {
+      // In-air bent legs
+      ctx.fillRect(-6, 10, 5, 5);
+      ctx.fillRect(1, 9, 5, 5);
+      ctx.fillStyle = '#ef4444'; // Red sneakers
+      ctx.fillRect(-7, 13, 6, 3);
+      ctx.fillRect(1, 12, 6, 3);
+      ctx.fillStyle = '#ffffff'; // White soles
+      ctx.fillRect(-7, 16, 6, 1);
+      ctx.fillRect(1, 15, 6, 1);
+    } else if (Math.abs(player.vx) > 0.1) {
+      // Running stride
+      const step = Math.sin(player.walkCycle) * 4;
+      ctx.fillRect(-6, 10 + step, 5, 6);
+      ctx.fillRect(1, 10 - step, 5, 6);
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(-7, 14 + step, 6, 3);
+      ctx.fillRect(1, 14 - step, 6, 3);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(-7, 17 + step, 6, 1);
+      ctx.fillRect(1, 17 - step, 6, 1);
+    } else {
+      // Standing legs
+      ctx.fillRect(-5, 10, 4, 6);
+      ctx.fillRect(1, 10, 4, 6);
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(-6, 14, 5, 3);
+      ctx.fillRect(1, 14, 5, 3);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(-6, 17, 5, 1);
+      ctx.fillRect(1, 17, 5, 1);
+    }
+
+    ctx.restore();
+  }
+
+  // 7. Hitboxes Visualizer (Press 'B')
+  if (showHitboxes) {
+    // Player Hitbox (Cyan)
+    ctx.strokeStyle = '#06b6d4';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(player.x, player.y, player.width, player.height);
+
+    // Enemy Hitboxes (Violet)
+    enemies.forEach(e => {
+      if (!e.alive) return;
+      ctx.strokeStyle = '#a855f7';
+      ctx.strokeRect(e.x, e.y, e.width, e.height);
+    });
+  }
+
+  // 8. Floating text particles
+  floatingTexts.forEach(t => {
+    ctx.save();
+    ctx.globalAlpha = t.alpha;
+    ctx.fillStyle = t.color || '#fbbf24';
+    ctx.font = 'bold 13px sans-serif';
+    ctx.fillText(t.text, t.x, t.y);
+    ctx.restore();
+  });
+
+  // 9. HUD Overlay
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
+  ctx.fillRect(0, 0, canvas.width, 28);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 12px monospace';
+  ctx.textAlign = 'left';
+
+  // Lives
+  let hearts = "";
+  for (let i = 0; i < lives; i++) hearts += "❤️ ";
+  ctx.fillText("LIVES: " + hearts, 12, 18);
+
+  // Score & Energy Orbs
+  ctx.fillText("SCORE: " + String(score).padStart(5, '0'), 240, 18);
+  ctx.fillText("⚡ ORBS: " + coins, 400, 18);
+
+  // Hitbox status indicator
+  ctx.fillStyle = showHitboxes ? '#22c55e' : '#94a3b8';
+  ctx.fillText("[B] Hitboxes: " + (showHitboxes ? "ON" : "OFF"), 520, 18);
+
+  // Instructions bar at bottom of canvas
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+  ctx.fillRect(0, canvas.height - 22, canvas.width, 22);
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '11px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText("Controls: [A][D] or Arrows to Move • [Space] Jump • [B] Toggle Hitboxes", canvas.width / 2, canvas.height - 7);
+
+  // 10. Overlays: Victory / Game Over
+  if (gameState === 'victory') {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#34d399';
+    ctx.font = 'bold 28px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText("🎉 ZONE CLEARED!", canvas.width / 2, canvas.height / 2 - 20);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '14px sans-serif';
+    ctx.fillText("Final Score: " + score + " | Orbs Collected: " + coins, canvas.width / 2, canvas.height / 2 + 10);
+    ctx.fillText("Press [R] to Play Again!", canvas.width / 2, canvas.height / 2 + 35);
+  } else if (gameState === 'gameover') {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.75)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#ef4444';
+    ctx.font = 'bold 28px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText("💀 GAME OVER", canvas.width / 2, canvas.height / 2 - 20);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '14px sans-serif';
+    ctx.fillText("You ran out of lives! Press [R] to Try Again.", canvas.width / 2, canvas.height / 2 + 15);
+  }
+}
+
+// ============================================================================
+// MAIN LOOP RUNNER
+// ============================================================================
+function gameLoop() {
+  update();
+  draw();
+  requestAnimationFrame(gameLoop);
+}
+
+// Start game loop when script is ready
+requestAnimationFrame(gameLoop);
+`,
+      "index.html": `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>2D Platformer - QA Bug Simulation</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="arcade-container">
+    <!-- Header -->
+    <div class="arcade-header">
+      <div class="arcade-title">
+        <span>⚡</span>
+        <h2>Pixel Jumper 2D — Zone 1</h2>
+      </div>
+      <div class="ticket-badge">QA Ticket #1042</div>
+    </div>
+
+    <!-- Canvas Screen -->
+    <div class="screen-frame">
+      <canvas id="gameCanvas" width="640" height="360" tabindex="0"></canvas>
+    </div>
+
+    <!-- On-Screen Controls -->
+    <div class="arcade-controls">
+      <div class="dpad">
+        <button class="arcade-btn" onmousedown="window.gameInput.left(true)" onmouseup="window.gameInput.left(false)" ontouchstart="window.gameInput.left(true)" ontouchend="window.gameInput.left(false)">◀ Left</button>
+        <button class="arcade-btn" onmousedown="window.gameInput.right(true)" onmouseup="window.gameInput.right(false)" ontouchstart="window.gameInput.right(true)" ontouchend="window.gameInput.right(false)">Right ▶</button>
+      </div>
+      <div class="action-buttons">
+        <button class="arcade-btn btn-jump" onclick="window.gameInput.jump()">▲ Jump (Space)</button>
+        <button class="arcade-btn btn-hitbox" onclick="window.gameInput.toggleHitboxes()">🐞 Hitboxes (B)</button>
+        <button class="arcade-btn btn-restart" onclick="window.gameInput.restart()">🔄 Restart (R)</button>
+      </div>
+    </div>
+
+    <!-- QA Bug Ticket Box -->
+    <div class="qa-ticket-card">
+      <div class="qa-header">
+        <span class="qa-tag">BUG REPORT #1042</span>
+        <span class="qa-severity">P1 - HIGH SEVERITY</span>
+      </div>
+      <p class="qa-summary"><strong>Summary:</strong> Player walks right through patrol enemies like a ghost without taking damage or stomping!</p>
+      <div class="qa-details">
+        <div><strong>Target File:</strong> <code>game.js</code></div>
+        <div><strong>Function:</strong> <code>checkCollision(rect1, rect2)</code></div>
+        <div><strong>Clue:</strong> Inspect the comparison operator on the Y-axis boundary check!</div>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
+`,
+      "style.css": `/* Modern Slate Arcade Theme */
+:root {
+  --arcade-bg: #0f172a;
+  --arcade-card: #1e293b;
+  --arcade-border: #334155;
+  --accent-cyan: #38bdf8;
+  --accent-gold: #f59e0b;
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+}
+
+body {
+  margin: 0;
+  padding: 16px;
+  background-color: var(--arcade-bg);
+  color: var(--text-main);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  display: flex;
+  justify-content: center;
+}
+
+.arcade-container {
+  width: 100%;
+  max-width: 680px;
+  background: var(--arcade-card);
+  border: 1px solid var(--arcade-border);
+  border-radius: 12px;
+  padding: 16px;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+}
+
+.arcade-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.arcade-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.arcade-title h2 {
+  margin: 0;
+  font-size: 16px;
+  color: var(--text-main);
+}
+
+.ticket-badge {
+  background: rgba(239, 68, 68, 0.15);
+  border: 1px solid #ef4444;
+  color: #f87171;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  letter-spacing: 0.5px;
+}
+
+.screen-frame {
+  background: #000;
+  border: 2px solid var(--arcade-border);
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.8);
+}
+
+#gameCanvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  outline: none;
+}
+
+.arcade-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 12px;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.dpad, .action-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.arcade-btn {
+  background: #334155;
+  color: var(--text-main);
+  border: 1px solid #475569;
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  user-select: none;
+}
+
+.arcade-btn:hover {
+  background: #475569;
+}
+
+.arcade-btn:active {
+  transform: translateY(1px);
+}
+
+.btn-jump {
+  background: #2563eb;
+  border-color: #3b82f6;
+}
+.btn-jump:hover {
+  background: #1d4ed8;
+}
+
+.btn-hitbox {
+  background: #0f766e;
+  border-color: #14b8a6;
+}
+
+.btn-restart {
+  background: #4b5563;
+}
+
+.qa-ticket-card {
+  margin-top: 14px;
+  background: rgba(15, 23, 42, 0.6);
+  border: 1px solid var(--arcade-border);
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.qa-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.qa-tag {
+  font-family: monospace;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent-gold);
+}
+
+.qa-severity {
+  font-size: 10px;
+  font-weight: 700;
+  color: #ef4444;
+}
+
+.qa-summary {
+  margin: 4px 0 8px 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-main);
+}
+
+.qa-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.qa-details code {
+  color: var(--accent-cyan);
+  background: rgba(56, 189, 248, 0.1);
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+`
+    },
+    teacherSolution: `// Fixed AABB collision logic (rect1.y < rect2.y + rect2.height):
+function checkCollision(rect1, rect2) {
+  const overlapX = rect1.x < rect2.x + rect2.width && rect1.x + rect1.width > rect2.x;
+  const overlapY = rect1.y < rect2.y + rect2.height && rect1.y + rect1.height > rect2.y;
+  return overlapX && overlapY;
+}
+`,
+    hints: [
+      "Click the 'Live Web Preview' tab to test the game and reproduce the ghost enemy glitch!",
+      "In game.js, inspect the checkCollision(rect1, rect2) function on lines 75-90.",
+      "Look at the Y-axis check: rect1.y > rect2.y + rect2.height tests if the top of rect1 is BELOW the bottom of rect2!",
+      "Change '>' to '<' in rect1.y < rect2.y + rect2.height so vertical overlap is detected properly."
+    ],
+    validate: (code, output, files) => {
+      const gameJs = (files && files['game.js']) || code || '';
+
+      const hasBug = /rect1\.y\s*>\s*rect2\.y\s*\+\s*rect2\.height/.test(gameJs);
+      const hasFix = /rect1\.y\s*<\s*rect2\.y\s*\+\s*rect2\.height/.test(gameJs) &&
+                     (/rect1\.y\s*\+\s*rect1\.height\s*>\s*rect2\.y/.test(gameJs) ||
+                      /rect1\.y\s*\+\s*rect1\.height\s*>=\s*rect2\.y/.test(gameJs));
+
+      if (hasFix && !hasBug) {
+        return {
+          pass: true,
+          message: "Outstanding work! You analyzed QA Bug #1042, fixed the AABB Y-axis collision operator, and restored enemy physics!"
+        };
+      }
+
+      if (hasBug) {
+        return {
+          pass: false,
+          message: "Collision bug is still active! The player still walks right through enemies like a ghost.",
+          hint: "In game.js, find checkCollision(). Notice: 'rect1.y > rect2.y + rect2.height' tests if the top of the player is BELOW the enemy's bottom! Change '>' to '<' to check for overlap."
+        };
+      }
+
+      return {
+        pass: false,
+        message: "Check your collision logic in game.js!",
+        hint: "Ensure checkCollision(rect1, rect2) checks: rect1.y < rect2.y + rect2.height && rect1.y + rect1.height > rect2.y."
+      };
+    }
   },
 
   // --------------------------------------------------------------------------

@@ -435,7 +435,7 @@
       function injectFullSolution() {
         const lesson = LESSONS_DATA.find(l => l.id === currentLessonId);
         if (!lesson || !lesson.teacherSolution) return;
-        const targetFile = (lesson.category === 'web') ? 'index.html' : 'main.py';
+        const targetFile = (lesson.files && lesson.files['game.js']) ? 'game.js' : ((lesson.category === 'web') ? 'index.html' : 'main.py');
         const filesStore = JSON.parse(localStorage.getItem('openway_files_v1') || '{}');
         if (!filesStore[lesson.id]) {
           filesStore[lesson.id] = { ...lesson.files };
@@ -579,6 +579,12 @@
       document.getElementById('btnRunProjectorDemo').addEventListener('click', async () => {
         const lesson = LESSONS_DATA.find(l => l.id === currentLessonId);
         if (!lesson || !lesson.teacherSolution) return;
+
+        if (lesson.type === 'web-playground' || lesson.type === 'devtools-lab') {
+          demoOutput = "⚡ Live Web Simulation: Students run and play this 2D platformer directly in their 'Live Web Preview' tab!\nUse the 1-click step buttons above to demonstrate reproducing and fixing the bug live.\n";
+          render();
+          return;
+        }
 
         demoOutput = "⏳ Running live demonstration in Python...\n";
         render();

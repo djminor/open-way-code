@@ -442,6 +442,81 @@ def get_distance(p1, p2):
   },
 
   // --------------------------------------------------------------------------
+  // LESSON 7
+  // --------------------------------------------------------------------------
+  7: {
+    title: "Lesson 7: 2D Game Dev: Bug Hunting & Collision Physics",
+    goal: "Simulate an authentic game studio debugging workflow: triage QA Bug #1042, inspect Axis-Aligned Bounding Box (AABB) coordinate physics, and fix broken enemy collision logic in a 2D platformer.",
+    pacing: {
+      hook: "10 mins — The QA Bug Ticket: Present Ticket #1042 ('Ghost Enemy Glitch'). Discuss how studio game developers triage bug reports from playtesters.",
+      liveCoding: "20 mins — Whiteboard AABB collision physics: Explain the 4 boundary conditions (Left, Right, Top, Bottom) and inspect checkCollision() in game.js.",
+      studentWork: "25 mins — Students reproduce the glitch in Live Web Preview, find the operator typo (< to >), fix it, and test stomping enemies.",
+      debrief: "5 mins — Hitbox architectures: How AABB scales to hitboxes and hurtboxes in 2D platformers and action games."
+    },
+    steps: [
+      {
+        num: 1,
+        title: "Reproduce the Glitch in Live Web Preview",
+        prompt: "Guide students to click 'Live Web Preview' and move right into the patrol enemy. Point out how the player phases right through without collision!",
+        code: `// Reproduction Steps (QA Bug Ticket #1042):
+// 1. Switch to the 'Live Web Preview' tab
+// 2. Press Right Arrow / [D] to walk toward the patrol enemy
+// 3. Observed: Player walks right through the enemy like a phantom! No damage, no stomp!`,
+        checkpoint: "✋ Raise a hand once you see your character phase through the patrol enemy in the Live Web Preview!"
+      },
+      {
+        num: 2,
+        title: "Inspect AABB Collision Logic in game.js",
+        prompt: "Open game.js and scroll to checkCollision(rect1, rect2). Explain how AABB requires overlap on BOTH horizontal (X) and vertical (Y) axes.",
+        code: `function checkCollision(rect1, rect2) {
+  // Horizontal Overlap:
+  const overlapX = rect1.x < rect2.x + rect2.width && rect1.x + rect1.width > rect2.x;
+
+  // Vertical Overlap (FLAWED):
+  // Notice: '> rect2.y + rect2.height' accidentally tests if rect1's top is BELOW rect2's bottom!
+  const overlapY = rect1.y > rect2.y + rect2.height && rect1.y + rect1.height > rect2.y; // <-- BUG!
+
+  return overlapX && overlapY;
+}`,
+        checkpoint: "Why can 'rect1.y > rect2.y + rect2.height' never be true during an overlap? (A box cannot be below the bottom while overlapping!)"
+      },
+      {
+        num: 3,
+        title: "Fix the Y-Axis Overlap Operator (> to <)",
+        prompt: "Fix the operator: Change 'rect1.y > rect2.y + rect2.height' to 'rect1.y < rect2.y + rect2.height' so vertical overlap evaluates correctly.",
+        code: `  // Fixed Vertical Overlap:
+  const overlapY = rect1.y < rect2.y + rect2.height && rect1.y + rect1.height > rect2.y;`,
+        checkpoint: "✋ Check: Did everyone change '>' to '<' in rect1.y < rect2.y + rect2.height in game.js?",
+        targetFile: "game.js",
+        inject: {
+          find: /const overlapY = rect1\.y > rect2\.y \+ rect2\.height && rect1\.y \+ rect1\.height > rect2\.y;/,
+          replace: `const overlapY = rect1.y < rect2.y + rect2.height && rect1.y + rect1.height > rect2.y;`,
+          revert: `const overlapY = rect1.y > rect2.y + rect2.height && rect1.y + rect1.height > rect2.y;`
+        }
+      },
+      {
+        num: 4,
+        title: "Verify Stomping, Damage & Reach the Goal Post",
+        prompt: "Switch back to the Live Web Preview: Test jumping on top of the patrol enemy to squash it (+200 pts), watch out for side hits (-1 ❤️), and touch the goal beacon to win!",
+        code: `// Verification in Live Web Preview:
+// 1. Jump onto enemy from above -> Stomp! (+200 pts)
+// 2. Touch enemy from side -> Ouch! (Takes damage, flashes invulnerable)
+// 3. Reach goal beacon -> 'ZONE CLEARED!' (+1000 pts)`,
+        checkpoint: "Click 'Check Solution ❯' to verify the fix and mark Lesson 7 complete!"
+      }
+    ],
+    discussionQuestions: [
+      "Why is the Y-axis inverted in 2D computer graphics (Y=0 at top, increasing downwards)?",
+      "Why do games use Axis-Aligned Bounding Boxes (AABB) instead of checking every individual pixel?",
+      "How does the game code distinguish between a 'stomp' attack and a 'side hit'?"
+    ],
+    gotchas: [
+      "Remember: In screen coordinates, falling down means player.vy is positive.",
+      "Always test both collision outcomes: landing on top (stomp) and touching from the side (damage)."
+    ]
+  },
+
+  // --------------------------------------------------------------------------
   // LESSON 8
   // --------------------------------------------------------------------------
   8: {
@@ -519,11 +594,11 @@ else:
   }
 };
 
-// Default instructor guides for upcoming lessons (7, 9, 10, 11, 12)
-const TBA_LESSON_IDS = [7, 9, 10, 11, 12];
+// Default instructor guides for upcoming lessons (9, 10, 11, 12)
+const TBA_LESSON_IDS = [9, 10, 11, 12];
 for (const id of TBA_LESSON_IDS) {
   INSTRUCTOR_GUIDES[id] = {
-    title: id === 7 ? "Lesson 7: TBA: 2D Game Physics & Collisions" : `Lesson ${id}: TBA Capstone & Applied Modules`,
+    title: `Lesson ${id}: TBA Capstone & Applied Modules`,
     goal: `Guide students through hands-on algorithmic problem solving in Lesson ${id}.`,
     pacing: {
       hook: "10 mins — Problem framing and real-world connection",
