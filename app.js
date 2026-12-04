@@ -696,13 +696,20 @@ class CodingApp {
   }
 
   refreshWebPreview() {
+    if (this.activeView !== 'preview') return;
     const lesson = this.lessons[this.currentLessonIndex];
     const files = this.filesStore[lesson.id] || {};
     const html = files['index.html'] || '';
     const css = files['style.css'] || '';
     const js = files['game.js'] || files['script.js'] || '';
     const bundled = PlaygroundRunner.bundleWebPreview(html, css, js);
-    this.previewIframe.srcdoc = bundled;
+    // Reset srcdoc and apply on next animation frame so hidden->visible iframes composite cleanly on Chromebooks
+    this.previewIframe.srcdoc = '';
+    requestAnimationFrame(() => {
+      if (this.activeView === 'preview') {
+        this.previewIframe.srcdoc = bundled;
+      }
+    });
   }
 
   updateLineNumbers() {
@@ -749,8 +756,8 @@ class CodingApp {
     const files = this.filesStore[lesson.id] || {};
 
     if (this.isWebLesson()) {
-      this.refreshWebPreview();
       this.setViewMode('preview');
+      this.refreshWebPreview();
       this.renderTabs(Object.keys(files));
       this.clearTerminal();
       this.appendTerminalOutput(`⚡ Live Web Preview updated! Check the preview tab.\n`, 'term-info');

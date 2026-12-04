@@ -229,9 +229,19 @@ def open(filename, mode="r"):
   },
 
   /**
-   * Bundles HTML, CSS, and JS into a standalone live web preview (Lessons 2 & 3)
+   * Bundles HTML, CSS, and JS into a standalone live web preview (Lessons 2, 3 & 7)
    */
   bundleWebPreview(htmlContent, cssContent = "", jsContent = "") {
+    let bodyHtml = htmlContent || "";
+    const bodyMatch = bodyHtml.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
+    if (bodyMatch) {
+      bodyHtml = bodyMatch[1];
+    }
+    bodyHtml = bodyHtml
+      .replace(/<link[^>]*href=["']?(?:style\.css)["']?[^>]*>/gi, "")
+      .replace(/<script[^>]*src=["']?(?:game\.js|script\.js)["']?[^>]*><\/script>/gi, "")
+      .trim();
+
     return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -242,7 +252,7 @@ def open(filename, mode="r"):
   </style>
 </head>
 <body>
-  ${htmlContent}
+  ${bodyHtml}
   <script>
     try {
       ${jsContent}
