@@ -83,6 +83,16 @@ class CodingApp {
     this.completedLessons = new Set(JSON.parse(localStorage.getItem('openway_completed_v1') || '[]'));
     this.theme = localStorage.getItem('openway_theme') || 'light';
 
+    // Invalidate stale cached starter files when a new curriculum build is deployed
+    if (typeof OPENWAY_BUILD_VERSION !== 'undefined') {
+      const savedVersion = localStorage.getItem('openway_build_version');
+      if (savedVersion !== OPENWAY_BUILD_VERSION) {
+        localStorage.removeItem('openway_files_v1');
+        localStorage.removeItem('openway_injected_steps');
+        localStorage.setItem('openway_build_version', OPENWAY_BUILD_VERSION);
+      }
+    }
+
     // Virtual filesystem store: { [lessonId]: { [fileName]: content } }
     this.filesStore = JSON.parse(localStorage.getItem('openway_files_v1') || '{}');
     this.injectedSteps = new Set(JSON.parse(localStorage.getItem('openway_injected_steps') || '[]'));

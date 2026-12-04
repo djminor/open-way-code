@@ -2242,6 +2242,9 @@ if (_lesson7 && _lesson7.files && _lesson7.files['game.js']) {
     );
 }
 
+// Bump this version whenever lesson starter code or guides are updated so stale localStorage caches auto-refresh.
+const OPENWAY_BUILD_VERSION = '2026-12-03-l7-v2';
+
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { LESSONS_DATA };
+  module.exports = { LESSONS_DATA, OPENWAY_BUILD_VERSION };
 }

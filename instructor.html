@@ -271,9 +271,9 @@
   </script>
 
   <!-- Application Scripts -->
-  <script src="lessons.js"></script>
-  <script src="instructor_guides.js"></script>
-  <script src="runner.js"></script>
+  <script src="lessons.js?v=20261203v2"></script>
+  <script src="instructor_guides.js?v=20261203v2"></script>
+  <script src="runner.js?v=20261203v2"></script>
 
   <!-- Dedicated Standalone Projector Controller -->
   <script>
@@ -358,6 +358,15 @@
       const paramLesson = parseInt(urlParams.get('lesson'), 10);
       if (!isNaN(paramLesson) && paramLesson >= 1 && paramLesson <= LESSONS_DATA.length) {
         currentLessonId = paramLesson;
+      }
+
+      if (typeof OPENWAY_BUILD_VERSION !== 'undefined') {
+        const savedVersion = localStorage.getItem('openway_build_version');
+        if (savedVersion !== OPENWAY_BUILD_VERSION) {
+          localStorage.removeItem('openway_files_v1');
+          localStorage.removeItem('openway_injected_steps');
+          localStorage.setItem('openway_build_version', OPENWAY_BUILD_VERSION);
+        }
       }
 
       let currentTab = currentLessonId === 6 ? 'map' : 'steps';
