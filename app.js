@@ -449,11 +449,17 @@ class CodingApp {
       this.filesStore[1]?.['main.py']?.includes("Robot Toast") ||
       !this.filesStore[1]?.['main.py']?.includes("TODO: Complete the comparator")
     );
+    const isOldLesson7 = lesson.id === 7 && (
+      this.filesStore[7]?.['main.py'] !== undefined ||
+      !this.filesStore[7]?.['game.js']?.includes('function attemptJump()') ||
+      !this.filesStore[7]?.['index.html']?.includes('Feature #1043')
+    );
     const isOldLesson8 = lesson.id === 8 && (
       this.filesStore[8]?.['main.py']?.includes("clean = text.replace")
     );
-    if (!this.filesStore[lesson.id] || Object.keys(this.filesStore[lesson.id]).length === 0 || isOldLesson1 || isOldLesson8) {
+    if (!this.filesStore[lesson.id] || Object.keys(this.filesStore[lesson.id]).length === 0 || isOldLesson1 || isOldLesson7 || isOldLesson8) {
       this.filesStore[lesson.id] = { ...lesson.files };
+      localStorage.setItem('openway_files_v1', JSON.stringify(this.filesStore));
     } else {
       // Ensure all expected files from lesson.files exist
       for (const [fname, content] of Object.entries(lesson.files || {})) {
