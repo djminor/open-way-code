@@ -445,20 +445,20 @@ def get_distance(p1, p2):
   // LESSON 7
   // --------------------------------------------------------------------------
   7: {
-    title: "Lesson 7: 2D Game Dev: Bug Hunting & Collision Physics",
-    goal: "Simulate an authentic game studio debugging workflow: triage QA Bug #1042, inspect Axis-Aligned Bounding Box (AABB) coordinate physics, and fix broken enemy collision logic in a 2D platformer.",
+    title: "Lesson 7: 2D Game Dev: Bugfix & Feature Tickets",
+    goal: "Simulate a two-part game studio sprint: (1) triage and fix QA Bug #1042 (AABB enemy collisions), then (2) translate Feature Ticket #1043 (Double Jump) from plain English into code.",
     pacing: {
-      hook: "10 mins — The QA Bug Ticket: Present Ticket #1042 ('Ghost Enemy Glitch'). Discuss how studio game developers triage bug reports from playtesters.",
-      liveCoding: "20 mins — Whiteboard AABB collision physics: Explain the 4 boundary conditions (Left, Right, Top, Bottom) and inspect checkCollision() in game.js.",
-      studentWork: "25 mins — Students reproduce the glitch in Live Web Preview, find the operator typo (< to >), fix it, and test stomping enemies.",
-      debrief: "5 mins — Hitbox architectures: How AABB scales to hitboxes and hurtboxes in 2D platformers and action games."
+      hook: "5 mins — Studio Sprint Briefing: Two tickets just landed on your desk—one P1 Bugfix (#1042) and one Feature Request (#1043).",
+      liveCoding: "25 mins — Part 1: Whiteboard AABB coordinates & fix checkCollision(). Part 2: Break down the plain-English Double Jump spec into State, Condition, and Action.",
+      studentWork: "25 mins — Students reproduce and fix Bug #1042, then implement Double Jump in attemptJump() and test both in Live Web Preview.",
+      debrief: "5 mins — From Plain English to Code: How engineers turn product specs into state variables, conditionals, and state updates."
     },
     steps: [
       {
         num: 1,
-        title: "Reproduce the Glitch in Live Web Preview",
+        title: "Part 1: Reproduce Bug #1042 in Live Web Preview",
         prompt: "Guide students to click 'Live Web Preview' and move right into the patrol enemy. Point out how the player phases right through without collision!",
-        code: `// Reproduction Steps (QA Bug Ticket #1042):
+        code: `// Part 1 Reproduction Steps (QA Bug Ticket #1042):
 // 1. Switch to the 'Live Web Preview' tab
 // 2. Press Right Arrow / [D] to walk toward the patrol enemy
 // 3. Observed: Player walks right through the enemy like a phantom! No damage, no stomp!`,
@@ -466,7 +466,7 @@ def get_distance(p1, p2):
       },
       {
         num: 2,
-        title: "Inspect AABB Collision Logic in game.js",
+        title: "Part 1: Inspect AABB Collision Logic in game.js",
         prompt: "Open game.js and scroll to checkCollision(rect1, rect2). Explain how AABB requires overlap on BOTH horizontal (X) and vertical (Y) axes.",
         code: `function checkCollision(rect1, rect2) {
   // Horizontal Overlap:
@@ -482,11 +482,11 @@ def get_distance(p1, p2):
       },
       {
         num: 3,
-        title: "Fix the Y-Axis Overlap Operator (> to <)",
+        title: "Part 1: Fix the Y-Axis Overlap Operator (> to <)",
         prompt: "Fix the operator: Change 'rect1.y > rect2.y + rect2.height' to 'rect1.y < rect2.y + rect2.height' so vertical overlap evaluates correctly.",
         code: `  // Fixed Vertical Overlap:
   const overlapY = rect1.y < rect2.y + rect2.height && rect1.y + rect1.height > rect2.y;`,
-        checkpoint: "✋ Check: Did everyone change '>' to '<' in rect1.y < rect2.y + rect2.height in game.js?",
+        checkpoint: "✋ Check: Did everyone fix Part 1 and verify stomping & side damage in Live Web Preview?",
         targetFile: "game.js",
         inject: {
           find: /const overlapY = rect1\.y > rect2\.y \+ rect2\.height && rect1\.y \+ rect1\.height > rect2\.y;/,
@@ -496,23 +496,75 @@ def get_distance(p1, p2):
       },
       {
         num: 4,
-        title: "Verify Stomping, Damage & Reach the Goal Post",
-        prompt: "Switch back to the Live Web Preview: Test jumping on top of the patrol enemy to squash it (+200 pts), watch out for side hits (-1 ❤️), and touch the goal beacon to win!",
-        code: `// Verification in Live Web Preview:
-// 1. Jump onto enemy from above -> Stomp! (+200 pts)
-// 2. Touch enemy from side -> Ouch! (Takes damage, flashes invulnerable)
+        title: "Part 2: Translate Feature #1043 from Plain English",
+        prompt: "Present Feature Ticket #1043: 'Let the player jump a second time in mid-air; reset jumps on landing.' Whiteboard how plain English maps to: (1) State: player.jumpsRemaining, (2) Condition: jumpsRemaining > 0, (3) Action: subtract 1 on each jump.",
+        code: `// Plain-English Spec -> Code Plan:
+// 1. State:     player.jumpsRemaining (already resets to 2 on landing!)
+// 2. Condition: Replace 'if (player.onGround)' with 'if (player.jumpsRemaining > 0)'
+// 3. Action:    Set player.vy = JUMP_FORCE, player.onGround = false, AND player.jumpsRemaining -= 1`,
+        checkpoint: "✋ Check: Why do we need 'player.jumpsRemaining -= 1'? (Without it, the player could jump infinitely in mid-air!)"
+      },
+      {
+        num: 5,
+        title: "Part 2: Implement Double Jump in attemptJump()",
+        prompt: "Open game.js and update attemptJump() to use player.jumpsRemaining > 0 and decrement jumpsRemaining on each jump.",
+        code: `function attemptJump() {
+  if (gameState !== 'playing') return;
+
+  if (player.jumpsRemaining > 0) {
+    if (!player.onGround) {
+      floatingTexts.push({ text: "DOUBLE JUMP!", x: player.x - 14, y: player.y - 10, alpha: 1.0, color: "#38bdf8" });
+    }
+    player.vy = JUMP_FORCE;
+    player.onGround = false;
+    player.jumpsRemaining -= 1;
+  }
+}`,
+        checkpoint: "Switch to Live Web Preview and press Space twice in mid-air to test your Double Jump!",
+        targetFile: "game.js",
+        inject: {
+          find: /function attemptJump\(\) \{\s*\n\s*if \(gameState !== 'playing'\) return;\s*\n\s*\n\s*if \(player\.onGround\) \{\s*\n\s*player\.vy = JUMP_FORCE;\s*\n\s*player\.onGround = false;\s*\n\s*\}\s*\n\}/,
+          replace: `function attemptJump() {
+  if (gameState !== 'playing') return;
+
+  if (player.jumpsRemaining > 0) {
+    if (!player.onGround) {
+      floatingTexts.push({ text: "DOUBLE JUMP!", x: player.x - 14, y: player.y - 10, alpha: 1.0, color: "#38bdf8" });
+    }
+    player.vy = JUMP_FORCE;
+    player.onGround = false;
+    player.jumpsRemaining -= 1;
+  }
+}`,
+          revert: `function attemptJump() {
+  if (gameState !== 'playing') return;
+
+  if (player.onGround) {
+    player.vy = JUMP_FORCE;
+    player.onGround = false;
+  }
+}`
+        }
+      },
+      {
+        num: 6,
+        title: "Verify Both Tickets & Reach the Goal Post",
+        prompt: "Test the complete game in Live Web Preview: stomp patrol slimes (+200 pts), use Double Jump to reach the high platform, and touch the goal beacon to win!",
+        code: `// Full Sprint Verification:
+// 1. Part 1: Stomp enemy from above (+200 pts) & take damage on side hit (-1 ❤️)
+// 2. Part 2: Double Jump in mid-air ("DOUBLE JUMP!" text appears)
 // 3. Reach goal beacon -> 'ZONE CLEARED!' (+1000 pts)`,
-        checkpoint: "Click 'Check Solution ❯' to verify the fix and mark Lesson 7 complete!"
+        checkpoint: "Click 'Check Solution ❯' to verify both tickets and mark Lesson 7 complete!"
       }
     ],
     discussionQuestions: [
-      "Why is the Y-axis inverted in 2D computer graphics (Y=0 at top, increasing downwards)?",
-      "Why do games use Axis-Aligned Bounding Boxes (AABB) instead of checking every individual pixel?",
-      "How does the game code distinguish between a 'stomp' attack and a 'side hit'?"
+      "How do you break a plain-English feature request into State (variables), Condition (if), and Action (updates)?",
+      "Why is jump triggered on keydown (!keys.up) instead of every frame while the Space key is held down?",
+      "Why is the Y-axis inverted in 2D computer graphics (Y=0 at top, increasing downwards)?"
     ],
     gotchas: [
-      "Remember: In screen coordinates, falling down means player.vy is positive.",
-      "Always test both collision outcomes: landing on top (stomp) and touching from the side (damage)."
+      "Remember to decrement player.jumpsRemaining -= 1 inside attemptJump(), otherwise the player can fly!",
+      "In screen coordinates, falling down means player.vy is positive."
     ]
   },
 

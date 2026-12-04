@@ -1013,21 +1013,21 @@ print("Saved:                  " + str(round(unopt_dist - smart_dist, 2)) + " le
   },
 
   // --------------------------------------------------------------------------
-  // LESSON 7: 2D Game Dev - Physics & Bug Hunting
+  // LESSON 7: 2D Game Dev - Bugfix & Feature Tickets
   // --------------------------------------------------------------------------
   {
     id: 7,
-    title: "2D Game Dev: Bug Hunting & Collision Physics",
-    subtitle: "Simulate a 2D platformer in browser! Triage QA Bug #1042 and fix broken enemy collision physics.",
+    title: "2D Game Dev: Bugfix & Feature Tickets",
+    subtitle: "Simulate a two-part game studio sprint: fix QA Bug #1042 (collisions), then build Feature #1043 (Double Jump) from plain English.",
     category: "Game Dev",
     duration: "60 mins",
     icon: "🕹️",
     type: "web-playground",
-    summary: "Step into the shoes of a game developer receiving an urgent QA bug ticket. Reproduce the 'Ghost Enemy Glitch' in the browser preview, inspect Axis-Aligned Bounding Box (AABB) coordinate physics in game.js, and restore enemy collisions and stomping.",
+    summary: "Work through two real-world engineering tickets in a live 2D platformer: (1) triage and fix broken enemy AABB collisions from QA Bug #1042, then (2) translate Feature Ticket #1043 (Double Jump) from plain English into code.",
     contentHtml: `
-      <h3>🎮 The Scenario: QA Bug Ticket #1042</h3>
+      <h3>🎮 Part 1: QA Bugfix Ticket #1042</h3>
       <div class="tip-box" style="border-left: 4px solid #ef4444; background: rgba(239, 68, 68, 0.08); padding: 12px 16px; margin: 12px 0; border-radius: 6px;">
-        <strong>📋 QA Playtest Incident Report: Ticket #1042</strong><br>
+        <strong>📋 QA Playtest Incident Report: Ticket #1042 (Bugfix)</strong><br>
         <strong>Severity:</strong> High (Gameplay Physics)<br>
         <strong>Description:</strong> "During playtesting of Zone 1, the player character phases directly through patrol enemies as if they were ghosts! Stomp attacks do not register, and enemies inflict no damage."<br>
         <strong>Steps to Reproduce:</strong> Switch to <strong>Live Web Preview</strong>, move right using arrow keys or [D], and touch the patrolling enemy.
@@ -1046,15 +1046,27 @@ print("Saved:                  " + str(round(unopt_dist - smart_dist, 2)) + " le
       </ul>
 
       <p><em>Remember:</em> In computer screen coordinates, <strong>Y = 0 is at the top</strong> and increases downwards toward the ground!</p>
+
+      <h3>✨ Part 2: Feature Ticket #1043 (Plain English &rarr; Code)</h3>
+      <div class="tip-box" style="border-left: 4px solid #38bdf8; background: rgba(56, 189, 248, 0.08); padding: 12px 16px; margin: 12px 0; border-radius: 6px;">
+        <strong>📝 Product Feature Request: Ticket #1043 (Enhancement)</strong><br>
+        <strong>Plain-English Spec:</strong> "Players want to be able to jump a second time while in mid-air (<strong>Double Jump</strong>)! Their jumps should reset back to 2 whenever they land on the ground or a platform."
+      </div>
+
+      <h4>Translating Plain English into Code</h4>
+      <p>When adding a new feature from a plain-English description, break it into three pieces:</p>
+      <ul>
+        <li><strong>1. State (Memory):</strong> Track <code>player.jumpsRemaining</code> (already reset to <code>2</code> on landing!).</li>
+        <li><strong>2. Condition (When?):</strong> In <code>attemptJump()</code>, allow jumping whenever <code>player.jumpsRemaining &gt; 0</code> instead of only <code>player.onGround</code>.</li>
+        <li><strong>3. Action (What changes?):</strong> Apply <code>player.vy = JUMP_FORCE</code>, set <code>player.onGround = false</code>, and subtract <code>1</code> from <code>player.jumpsRemaining</code>.</li>
+      </ul>
     `,
     challenge: `
-      <strong>🎯 Your Mission: Triage & Fix the Collision Bug</strong>
+      <strong>🎯 Your Two-Part Studio Mission</strong>
       <ol>
-        <li>Switch to the <strong>Live Web Preview</strong> tab and run into the patrolling enemy. Notice how your character phases right through!</li>
-        <li>Inspect <code>game.js</code> and locate the <code>checkCollision(rect1, rect2)</code> function.</li>
-        <li>Spot the operator typo in the Y-axis boundary check: notice how <code>rect1.y &gt; rect2.y + rect2.height</code> accidentally tests if the top of rect1 is <em>below</em> rect2's bottom!</li>
-        <li>Change <code>&gt;</code> to <code>&lt;</code> so <code>rect1.y &lt; rect2.y + rect2.height</code> correctly checks for vertical overlap.</li>
-        <li>Test in <strong>Live Web Preview</strong>: jump onto the patrol enemy from above to stomp it, avoid side collisions, and reach the goal post!</li>
+        <li><strong>Part 1 (Bugfix #1042):</strong> In <strong>Live Web Preview</strong>, walk into the patrolling enemy to see the ghost glitch. In <code>game.js</code>, locate <code>checkCollision(rect1, rect2)</code> and change <code>rect1.y &gt; rect2.y + rect2.height</code> to <code>rect1.y &lt; rect2.y + rect2.height</code>.</li>
+        <li><strong>Part 2 (Feature #1043):</strong> In <code>game.js</code>, locate <code>attemptJump()</code>. Replace <code>if (player.onGround)</code> with <code>if (player.jumpsRemaining &gt; 0)</code> and decrement <code>player.jumpsRemaining -= 1</code> on each jump.</li>
+        <li><strong>Test Both:</strong> In <strong>Live Web Preview</strong>, verify enemy stomping/damage AND press Space twice in mid-air to Double Jump!</li>
       </ol>
     `,
     files: {
@@ -1086,6 +1098,7 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
   if (e.code === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
   if (e.code === 'ArrowUp' || e.code === 'Space' || e.key === 'w' || e.key === 'W') {
+    if (!keys.up) attemptJump();
     keys.up = true;
     e.preventDefault();
   }
@@ -1103,18 +1116,13 @@ window.addEventListener('keyup', (e) => {
 window.gameInput = {
   left: (pressed) => { keys.left = pressed; },
   right: (pressed) => { keys.right = pressed; },
-  jump: () => {
-    if (player.onGround && gameState === 'playing') {
-      player.vy = JUMP_FORCE;
-      player.onGround = false;
-    }
-  },
+  jump: () => { attemptJump(); },
   toggleHitboxes: () => { showHitboxes = !showHitboxes; },
   restart: () => { resetGame(); }
 };
 
 // ============================================================================
-// 🎯 MISSION TARGET: COLLISION DETECTION FUNCTION
+// 🎯 PART 1 TARGET: BUGFIX TICKET #1042 (COLLISION DETECTION)
 // ============================================================================
 /**
  * Axis-Aligned Bounding Box (AABB) Collision Detection
@@ -1136,10 +1144,32 @@ function checkCollision(rect1, rect2) {
   // Because rect1's top cannot be below rect2's bottom while overlapping,
   // this check ALWAYS returns false, making enemies untouchable ghosts!
   //
-  // TODO: Fix the comparison operator below (change '>' to '<') so vertical overlap works!
+  // TODO (Part 1): Fix the comparison operator below (change '>' to '<') so vertical overlap works!
   const overlapY = rect1.y > rect2.y + rect2.height && rect1.y + rect1.height > rect2.y;
 
   return overlapX && overlapY;
+}
+
+// ============================================================================
+// ✨ PART 2 TARGET: FEATURE TICKET #1043 (DOUBLE JUMP)
+// ============================================================================
+/**
+ * Plain-English Spec:
+ *   "Let the player jump a second time while in mid-air! Reset jumps on landing."
+ *
+ * Note: player.jumpsRemaining is already reset to 2 whenever the player lands!
+ * TODO (Part 2):
+ *   1. Change 'if (player.onGround)' to 'if (player.jumpsRemaining > 0)'
+ *   2. Subtract 1 from 'player.jumpsRemaining' each time the player jumps
+ *   3. (Optional) Show a "DOUBLE JUMP!" floating text when jumping in mid-air!
+ */
+function attemptJump() {
+  if (gameState !== 'playing') return;
+
+  if (player.onGround) {
+    player.vy = JUMP_FORCE;
+    player.onGround = false;
+  }
 }
 
 // ============================================================================
@@ -1153,6 +1183,7 @@ let player = {
   vx: 0,
   vy: 0,
   onGround: false,
+  jumpsRemaining: 2,
   facing: 1, // 1 = right, -1 = left
   walkCycle: 0,
   invulnerableTimer: 0
@@ -1198,6 +1229,7 @@ function resetGame() {
   player.y = 240;
   player.vx = 0;
   player.vy = 0;
+  player.jumpsRemaining = 2;
   player.invulnerableTimer = 0;
   goalPost.reached = false;
   goalPost.flagY = 120;
@@ -1230,13 +1262,7 @@ function update() {
     if (Math.abs(player.vx) < 0.1) player.vx = 0;
   }
 
-  // 2. Jump Impulse
-  if (keys.up && player.onGround) {
-    player.vy = JUMP_FORCE;
-    player.onGround = false;
-  }
-
-  // 3. Gravity Acceleration
+  // 2. Gravity Acceleration (Jumping is triggered via attemptJump() on keydown/button)
   player.vy += GRAVITY;
   if (player.vy > 10) player.vy = 10;
 
@@ -1249,7 +1275,7 @@ function update() {
   player.y += player.vy;
   player.onGround = false;
 
-  // 4. Platform Collisions
+  // 3. Platform Collisions
   for (const plat of platforms) {
     // Check horizontal overlap with platform
     if (player.x + player.width > plat.x && player.x < plat.x + plat.width) {
@@ -1258,6 +1284,7 @@ function update() {
         player.y = plat.y - player.height;
         player.vy = 0;
         player.onGround = true;
+        player.jumpsRemaining = 2;
       }
       // Bumping head against underside of block
       else if (player.vy < 0 && player.y <= plat.y + plat.height && player.y - player.vy >= plat.y + plat.height - 8) {
@@ -1696,7 +1723,10 @@ requestAnimationFrame(gameLoop);
         <span>⚡</span>
         <h2>Pixel Jumper 2D — Zone 1</h2>
       </div>
-      <div class="ticket-badge">QA Ticket #1042</div>
+      <div class="ticket-badges">
+        <span class="ticket-badge">Bug #1042</span>
+        <span class="ticket-badge feature-badge">Feature #1043</span>
+      </div>
     </div>
 
     <!-- Canvas Screen -->
@@ -1717,17 +1747,30 @@ requestAnimationFrame(gameLoop);
       </div>
     </div>
 
-    <!-- QA Bug Ticket Box -->
-    <div class="qa-ticket-card">
-      <div class="qa-header">
-        <span class="qa-tag">BUG REPORT #1042</span>
-        <span class="qa-severity">P1 - HIGH SEVERITY</span>
+    <!-- Two-Part Studio Ticket Board -->
+    <div class="ticket-board">
+      <div class="qa-ticket-card">
+        <div class="qa-header">
+          <span class="qa-tag">PART 1 &bull; BUG REPORT #1042</span>
+          <span class="qa-severity">P1 - BUGFIX</span>
+        </div>
+        <p class="qa-summary"><strong>Summary:</strong> Player walks right through patrol enemies like a ghost without taking damage or stomping!</p>
+        <div class="qa-details">
+          <div><strong>Target:</strong> <code>game.js</code> &rarr; <code>checkCollision()</code></div>
+          <div><strong>Clue:</strong> Check the Y-axis comparison operator!</div>
+        </div>
       </div>
-      <p class="qa-summary"><strong>Summary:</strong> Player walks right through patrol enemies like a ghost without taking damage or stomping!</p>
-      <div class="qa-details">
-        <div><strong>Target File:</strong> <code>game.js</code></div>
-        <div><strong>Function:</strong> <code>checkCollision(rect1, rect2)</code></div>
-        <div><strong>Clue:</strong> Inspect the comparison operator on the Y-axis boundary check!</div>
+
+      <div class="qa-ticket-card feature-ticket-card">
+        <div class="qa-header">
+          <span class="qa-tag feature-tag">PART 2 &bull; FEATURE #1043</span>
+          <span class="qa-severity feature-severity">ENHANCEMENT</span>
+        </div>
+        <p class="qa-summary"><strong>Plain-English Spec:</strong> Add a <strong>Double Jump</strong>! Players can jump a second time in mid-air; jumps reset to 2 on landing.</p>
+        <div class="qa-details">
+          <div><strong>Target:</strong> <code>game.js</code> &rarr; <code>attemptJump()</code></div>
+          <div><strong>State:</strong> Use <code>player.jumpsRemaining</code></div>
+        </div>
       </div>
     </div>
   </div>
@@ -1786,6 +1829,11 @@ body {
   color: var(--text-main);
 }
 
+.ticket-badges {
+  display: flex;
+  gap: 6px;
+}
+
 .ticket-badge {
   background: rgba(239, 68, 68, 0.15);
   border: 1px solid #ef4444;
@@ -1795,6 +1843,12 @@ body {
   padding: 3px 8px;
   border-radius: 999px;
   letter-spacing: 0.5px;
+}
+
+.feature-badge {
+  background: rgba(56, 189, 248, 0.15);
+  border-color: #38bdf8;
+  color: #38bdf8;
 }
 
 .screen-frame {
@@ -1867,12 +1921,23 @@ body {
   background: #4b5563;
 }
 
-.qa-ticket-card {
+.ticket-board {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px;
   margin-top: 14px;
+}
+
+.qa-ticket-card {
   background: rgba(15, 23, 42, 0.6);
   border: 1px solid var(--arcade-border);
+  border-left: 3px solid #ef4444;
   border-radius: 8px;
   padding: 12px;
+}
+
+.feature-ticket-card {
+  border-left-color: var(--accent-cyan);
 }
 
 .qa-header {
@@ -1889,10 +1954,18 @@ body {
   color: var(--accent-gold);
 }
 
+.feature-tag {
+  color: var(--accent-cyan);
+}
+
 .qa-severity {
   font-size: 10px;
   font-weight: 700;
   color: #ef4444;
+}
+
+.feature-severity {
+  color: #38bdf8;
 }
 
 .qa-summary {
@@ -1918,46 +1991,64 @@ body {
 }
 `
     },
-    teacherSolution: `// Fixed AABB collision logic (rect1.y < rect2.y + rect2.height):
+    teacherSolution: `// Part 1 Fix: AABB collision logic (rect1.y < rect2.y + rect2.height)
 function checkCollision(rect1, rect2) {
   const overlapX = rect1.x < rect2.x + rect2.width && rect1.x + rect1.width > rect2.x;
   const overlapY = rect1.y < rect2.y + rect2.height && rect1.y + rect1.height > rect2.y;
   return overlapX && overlapY;
 }
+
+// Part 2 Feature: Double Jump translated from plain English
+function attemptJump() {
+  if (gameState !== 'playing') return;
+
+  if (player.jumpsRemaining > 0) {
+    if (!player.onGround) {
+      floatingTexts.push({ text: "DOUBLE JUMP!", x: player.x - 14, y: player.y - 10, alpha: 1.0, color: "#38bdf8" });
+    }
+    player.vy = JUMP_FORCE;
+    player.onGround = false;
+    player.jumpsRemaining -= 1;
+  }
+}
 `,
     hints: [
-      "Click the 'Live Web Preview' tab to test the game and reproduce the ghost enemy glitch!",
-      "In game.js, inspect the checkCollision(rect1, rect2) function on lines 75-90.",
-      "Look at the Y-axis check: rect1.y > rect2.y + rect2.height tests if the top of rect1 is BELOW the bottom of rect2!",
-      "Change '>' to '<' in rect1.y < rect2.y + rect2.height so vertical overlap is detected properly."
+      "Part 1: Click the 'Live Web Preview' tab to test the game and reproduce the ghost enemy glitch!",
+      "Part 1: In game.js, inspect checkCollision(rect1, rect2). Notice rect1.y > rect2.y + rect2.height tests if the player's top is BELOW the enemy's bottom—change '>' to '<'.",
+      "Part 2: In game.js, inspect attemptJump(). Replace 'if (player.onGround)' with 'if (player.jumpsRemaining > 0)'.",
+      "Part 2: Inside attemptJump(), subtract 1 from player.jumpsRemaining (player.jumpsRemaining -= 1;) so the player gets exactly 2 jumps before landing!"
     ],
     validate: (code, output, files) => {
       const gameJs = (files && files['game.js']) || code || '';
 
-      const hasBug = /rect1\.y\s*>\s*rect2\.y\s*\+\s*rect2\.height/.test(gameJs);
-      const hasFix = /rect1\.y\s*<\s*rect2\.y\s*\+\s*rect2\.height/.test(gameJs) &&
-                     (/rect1\.y\s*\+\s*rect1\.height\s*>\s*rect2\.y/.test(gameJs) ||
-                      /rect1\.y\s*\+\s*rect1\.height\s*>=\s*rect2\.y/.test(gameJs));
+      const hasCollisionBug = /rect1\.y\s*>\s*rect2\.y\s*\+\s*rect2\.height/.test(gameJs);
+      const hasCollisionFix = /rect1\.y\s*<\s*rect2\.y\s*\+\s*rect2\.height/.test(gameJs) &&
+                              (/rect1\.y\s*\+\s*rect1\.height\s*>\s*rect2\.y/.test(gameJs) ||
+                               /rect1\.y\s*\+\s*rect1\.height\s*>=\s*rect2\.y/.test(gameJs));
 
-      if (hasFix && !hasBug) {
-        return {
-          pass: true,
-          message: "Outstanding work! You analyzed QA Bug #1042, fixed the AABB Y-axis collision operator, and restored enemy physics!"
-        };
-      }
+      const hasDoubleJumpCheck = /jumpsRemaining\s*>\s*0/.test(gameJs);
+      const hasDoubleJumpDecrement = /jumpsRemaining\s*(-=|--|=\s*player\.jumpsRemaining\s*-\s*1)/.test(gameJs);
+      const hasDoubleJump = hasDoubleJumpCheck && hasDoubleJumpDecrement;
 
-      if (hasBug) {
+      if (hasCollisionBug || !hasCollisionFix) {
         return {
           pass: false,
-          message: "Collision bug is still active! The player still walks right through enemies like a ghost.",
+          message: "Part 1 (Ticket #1042): Collision bug is still active! The player still walks right through enemies like a ghost.",
           hint: "In game.js, find checkCollision(). Notice: 'rect1.y > rect2.y + rect2.height' tests if the top of the player is BELOW the enemy's bottom! Change '>' to '<' to check for overlap."
         };
       }
 
+      if (!hasDoubleJump) {
+        return {
+          pass: false,
+          message: "Part 1 Complete! Now tackle Part 2 (Feature #1043): Double Jump is not implemented yet.",
+          hint: "In game.js, find attemptJump(). Change 'if (player.onGround)' to 'if (player.jumpsRemaining > 0)' and add 'player.jumpsRemaining -= 1;' inside the block!"
+        };
+      }
+
       return {
-        pass: false,
-        message: "Check your collision logic in game.js!",
-        hint: "Ensure checkCollision(rect1, rect2) checks: rect1.y < rect2.y + rect2.height && rect1.y + rect1.height > rect2.y."
+        pass: true,
+        message: "Outstanding work! You resolved QA Bug #1042 AND translated Feature #1043 (Double Jump) from plain English into working game physics!"
       };
     }
   },
@@ -2136,6 +2227,20 @@ print("All automated verification checks passed!")
     validate: () => ({ pass: false, message: "This module is coming soon!", hint: "Select an active lesson in the guide menu to build real projects!" })
   }
 ];
+
+// Build complete runnable teacherSolution for Lesson 7 so "Inject Full Solution" keeps the full game engine intact
+const _lesson7 = LESSONS_DATA.find(l => l.id === 7);
+if (_lesson7 && _lesson7.files && _lesson7.files['game.js']) {
+  _lesson7.teacherSolution = _lesson7.files['game.js']
+    .replace(
+      'const overlapY = rect1.y > rect2.y + rect2.height && rect1.y + rect1.height > rect2.y;',
+      'const overlapY = rect1.y < rect2.y + rect2.height && rect1.y + rect1.height > rect2.y;'
+    )
+    .replace(
+      /if \(player\.onGround\) \{\s*\n\s*player\.vy = JUMP_FORCE;\s*\n\s*player\.onGround = false;\s*\n\s*\}/,
+      `if (player.jumpsRemaining > 0) {\n    if (!player.onGround) {\n      floatingTexts.push({ text: "DOUBLE JUMP!", x: player.x - 14, y: player.y - 10, alpha: 1.0, color: "#38bdf8" });\n    }\n    player.vy = JUMP_FORCE;\n    player.onGround = false;\n    player.jumpsRemaining -= 1;\n  }`
+    );
+}
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { LESSONS_DATA };

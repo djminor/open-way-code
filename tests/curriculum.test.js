@@ -212,18 +212,28 @@ for email in found_emails:
 
       // Starter code contains the bug (> rect2.y + rect2.height)
       expect(lesson7.files['game.js']).toContain('rect1.y > rect2.y + rect2.height');
+      expect(lesson7.files['game.js']).toContain('function attemptJump()');
 
-      // Validation fails on starter code
+      // Validation fails on starter code (Part 1)
       const failResult = lesson7.validate(lesson7.files['game.js'], '', lesson7.files);
       expect(failResult.pass).toBe(false);
       expect(failResult.message).toContain('Collision bug is still active');
 
-      // Validation passes when bug is fixed
-      const fixedGameJs = lesson7.files['game.js'].replace(
+      // Validation fails with Part 2 prompt when only Part 1 is fixed
+      const part1FixedJs = lesson7.files['game.js'].replace(
         'rect1.y > rect2.y + rect2.height',
         'rect1.y < rect2.y + rect2.height'
       );
-      const passResult = lesson7.validate(fixedGameJs, '', { 'game.js': fixedGameJs });
+      const part2FailResult = lesson7.validate(part1FixedJs, '', { 'game.js': part1FixedJs });
+      expect(part2FailResult.pass).toBe(false);
+      expect(part2FailResult.message).toContain('Part 2');
+
+      // Validation passes when both Part 1 and Part 2 are implemented
+      const bothFixedJs = part1FixedJs.replace(
+        /if \(player\.onGround\) \{\s*\n\s*player\.vy = JUMP_FORCE;\s*\n\s*player\.onGround = false;\s*\n\s*\}/,
+        `if (player.jumpsRemaining > 0) {\n    player.vy = JUMP_FORCE;\n    player.onGround = false;\n    player.jumpsRemaining -= 1;\n  }`
+      );
+      const passResult = lesson7.validate(bothFixedJs, '', { 'game.js': bothFixedJs });
       expect(passResult.pass).toBe(true);
       expect(passResult.message).toContain('Outstanding work');
 
