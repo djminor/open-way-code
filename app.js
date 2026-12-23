@@ -278,11 +278,13 @@ class CodingApp {
       });
     }
 
-    // Keyboard shortcut for Loki: Alt+L or Ctrl+L
+    // Keyboard shortcut for Loki: Alt+L or Ctrl+L (Instructor View only)
     window.addEventListener('keydown', (e) => {
       if ((e.altKey || e.ctrlKey) && (e.key === 'l' || e.key === 'L')) {
-        e.preventDefault();
-        this.toggleLokiModal();
+        if (document.documentElement.getAttribute('data-role') === 'instructor') {
+          e.preventDefault();
+          this.toggleLokiModal();
+        }
       }
       if (e.key === 'Escape') {
         this.toggleLokiModal(false);
@@ -880,7 +882,7 @@ class CodingApp {
     const total = this.lessons.length;
     const percent = Math.round((count / total) * 100);
     this.progressFill.style.width = `${percent}%`;
-    this.progressText.textContent = `${count} of ${total} Completed (${percent}%)`;
+    this.progressText.textContent = `${count} / ${total} (${percent}%)`;
     this.sidebarStats.textContent = `${count} / ${total} Done`;
   }
 

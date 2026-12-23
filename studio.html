@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>OpenWay Code — Community Pathways to Computer Science</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=20261223v1">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -38,8 +38,8 @@
     <div class="header-progress">
       <div class="progress-bar-container">
         <div class="progress-info">
-          <span>Course Progress</span>
-          <span id="progressText">0 of 12 Completed (0%)</span>
+          <span>Progress</span>
+          <span id="progressText">0 / 12 (0%)</span>
         </div>
         <div class="progress-bar-track">
           <div id="progressBarFill" class="progress-bar-fill"></div>
@@ -49,13 +49,15 @@
 
     <!-- Right Header Tools -->
     <div class="header-actions">
-      <!-- Free Coding Playground Link -->
-      <a href="playground.html" class="btn-instructor-toggle" style="text-decoration: none; border-color: rgba(168, 85, 247, 0.4); color: #d8b4fe;" title="Open Free Coding Playground">
-        <span>🎮</span> Playground
+      <a href="playground.html" class="btn-header-pill btn-playground-pill" title="Open Free Coding Playground">
+        <span>Playground</span>
       </a>
-      <!-- Classroom Instructor Projector Board Toggle -->
-      <button id="lokiToggleBtn" class="btn-instructor-toggle" title="Open Classroom Projector Board (Alt+L)">
+      <!-- Classroom Instructor Projector Board Toggle (Instructor View only) -->
+      <button id="lokiToggleBtn" class="btn-instructor-toggle" data-role-only="instructor" title="Open Classroom Projector Board (Alt+L)">
         <span>📽️</span> Instructor Board
+      </button>
+      <button type="button" id="roleSwitchBtn" class="btn-role-switch" data-role-switch title="Switch Student / Instructor view">
+        <span class="role-dot student"></span><span>Student</span>
       </button>
       <button id="themeToggleBtn" class="btn-icon" title="Toggle Light/Dark Theme">☀️</button>
     </div>
@@ -90,7 +92,7 @@
           </button>
         </div>
         <div class="shortcuts-tip">
-          Cycle: <kbd>[</kbd> / <kbd>]</kbd> &bull; Run: <kbd>⌘+Enter</kbd> &bull; Loki: <kbd>Alt+L</kbd>
+          Cycle: <kbd>[</kbd> / <kbd>]</kbd> &bull; Run: <kbd>⌘+Enter</kbd><span data-role-only="instructor"> &bull; Board: <kbd>Alt+L</kbd></span>
         </div>
       </div>
     </aside>
@@ -289,9 +291,10 @@
   </script>
 
   <!-- Application Scripts -->
-  <script src="lessons.js?v=20261203v3"></script>
-  <script src="instructor_guides.js?v=20261203v3"></script>
-  <script src="runner.js?v=20261203v3"></script>
-  <script src="app.js?v=20261203v3"></script>
+  <script src="role.js?v=20261223v1"></script>
+  <script src="lessons.js?v=20261223v1"></script>
+  <script src="instructor_guides.js?v=20261223v1"></script>
+  <script src="runner.js?v=20261223v1"></script>
+  <script src="app.js?v=20261223v1"></script>
 </body>
 </html>

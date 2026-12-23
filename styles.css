@@ -4,31 +4,31 @@
    ========================================================================== */
 
 :root {
-  /* Harmonious Medium Slate Palette (Inspired by GitHub Dimmed / Sublime Slate) */
-  --bg-app: #1e2229;
-  --bg-header: #22262f;
-  --bg-sidebar: #1a1e24;
-  --bg-panel: #21252d;
-  --bg-card: #272c35;
-  --bg-card-hover: #2d333e;
-  --bg-code: #171a20;
-  --bg-gutter: #15181e;
-  --bg-tabs: #1a1e25;
-  --bg-tab-pill: #242933;
-  --bg-tab-pill-hover: #2c333f;
-  --bg-term: #14171c;
-  --bg-term-header: #1a1e24;
-  --bg-input: #12151c;
+  /* Refined Deep Slate Palette — calm, crisp hierarchy, zero harsh contrast */
+  --bg-app: #12161f;
+  --bg-header: #171c26;
+  --bg-sidebar: #141821;
+  --bg-panel: #191e29;
+  --bg-card: #202634;
+  --bg-card-hover: #262d3d;
+  --bg-code: #0f131a;
+  --bg-gutter: #12161e;
+  --bg-tabs: #151922;
+  --bg-tab-pill: #1f2533;
+  --bg-tab-pill-hover: #283042;
+  --bg-term: #0d1017;
+  --bg-term-header: #141821;
+  --bg-input: #0e1218;
 
-  /* Flat, Crisp Borders */
-  --border-subtle: #2d323b;
-  --border-strong: #383f4a;
+  /* Crisp Hairline Borders */
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.14);
 
-  /* Typography: High Legibility without Eye Strain */
-  --text-bright: #f0f3f6;
-  --text-primary: #dbe0e6;
-  --text-secondary: #9da7b3;
-  --text-muted: #737c87;
+  /* Typography */
+  --text-bright: #f8fafc;
+  --text-primary: #e2e8f0;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
 
   /* Terminal stream colors */
   --term-text: #f1f5f9;
@@ -36,16 +36,19 @@
   --term-stderr: #fca5a5;
   --term-info: #93c5fd;
 
-  /* Matte Flat Accents (NO Glow, NO Neon) */
-  --accent-green: #2ea043;
-  --accent-green-hover: #288f3c;
-  --accent-green-subtle: #1c3325;
+  /* Cohesive Accents */
+  --accent-green: #22c55e;
+  --accent-green-hover: #16a34a;
+  --accent-green-subtle: rgba(34, 197, 94, 0.12);
   
   --accent-blue: #3b82f6;
-  --accent-blue-subtle: #1e293b;
+  --accent-blue-subtle: rgba(59, 130, 246, 0.12);
 
-  --accent-amber: #d97706;
-  --accent-amber-subtle: #292218;
+  --accent-purple: #a855f7;
+  --accent-purple-subtle: rgba(168, 85, 247, 0.12);
+
+  --accent-amber: #f59e0b;
+  --accent-amber-subtle: rgba(245, 158, 11, 0.12);
 
   /* Aliases & Tokens */
   --border-color: var(--border-subtle);
@@ -56,8 +59,9 @@
   --tag-green-text: #4ade80;
   --tag-amber-text: #fbbf24;
   --tag-blue-text: #93c5fd;
+  --tag-purple-text: #c084fc;
 
-  --code-preview-bg: #171a20;
+  --code-preview-bg: #0f131a;
   --code-preview-text: #e2e8f0;
   --tok-fn: #93c5fd;
   --tok-str: #86efac;
@@ -67,21 +71,21 @@
   --tok-kw: #f87171;
   --tok-comment: #64748b;
 
-  --scrollbar-thumb: #373e4a;
-  --scrollbar-thumb-hover: #4b5565;
+  --scrollbar-thumb: rgba(255, 255, 255, 0.14);
+  --scrollbar-thumb-hover: rgba(255, 255, 255, 0.24);
 
   --selection-bg: #1e3a8a;
   --selection-text: #ffffff;
 
-  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  --font-mono: 'JetBrains Mono', 'Fira Code', 'Consolas', 'Menlo', monospace;
-  --sidebar-width: 310px;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: 'Fira Code', 'JetBrains Mono', 'Consolas', 'Menlo', monospace;
+  --sidebar-width: 296px;
 }
 
 [data-theme="light"] {
-  --bg-app: #f6f8fa;
+  --bg-app: #f8fafc;
   --bg-header: #ffffff;
-  --bg-sidebar: #f8fafc;
+  --bg-sidebar: #f1f5f9;
   --bg-panel: #ffffff;
   --bg-card: #f8fafc;
   --bg-card-hover: #f1f5f9;
@@ -114,6 +118,9 @@
   --accent-blue: #2563eb;
   --accent-blue-subtle: #dbeafe;
 
+  --accent-purple: #9333ea;
+  --accent-purple-subtle: #f3e8ff;
+
   --accent-amber: #d97706;
   --accent-amber-subtle: #fef3c7;
 
@@ -125,6 +132,7 @@
   --tag-green-text: #15803d;
   --tag-amber-text: #b45309;
   --tag-blue-text: #1d4ed8;
+  --tag-purple-text: #7e22ce;
 
   --code-preview-bg: #f8fafc;
   --code-preview-text: #1e293b;
@@ -226,15 +234,17 @@ body.studio-page {
 .header-progress {
   display: flex;
   align-items: center;
-  min-width: 240px;
+  min-width: 170px;
+  max-width: 210px;
 }
 
 .progress-info {
   display: flex;
   justify-content: space-between;
-  font-size: 11.5px;
+  font-size: 11px;
+  font-weight: 500;
   color: var(--text-secondary);
-  margin-bottom: 5px;
+  margin-bottom: 4px;
 }
 
 .progress-bar-container {
@@ -1029,6 +1039,7 @@ body.studio-page {
   overflow: hidden;
   min-height: 0;
   min-width: 0;
+  height: 100%;
 }
 
 .preview-header {
@@ -1046,6 +1057,7 @@ body.studio-page {
 
 .preview-iframe {
   flex: 1;
+  display: block;
   border: none;
   width: 100%;
   height: 100%;
@@ -3744,6 +3756,307 @@ body.playground-page {
 
   .projector-slide-pills {
     min-width: 0;
+  }
+}
+
+/* ==========================================================================
+   First-Touch Role Gate, Role Switcher & Focused UI Polish
+   ========================================================================== */
+
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Strict Student vs. Instructor View Boundaries */
+html[data-role="student"] [data-role-only="instructor"],
+html:not([data-role="instructor"]) [data-role-only="instructor"] {
+  display: none !important;
+}
+
+html[data-role="instructor"] [data-role-only="student"] {
+  display: none !important;
+}
+
+/* Sleek Role Switcher Pill in Header */
+.btn-role-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.15s ease;
+  white-space: nowrap;
+}
+
+.btn-role-switch:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--accent-blue);
+  color: var(--text-bright);
+}
+
+.role-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.role-dot.student {
+  background: var(--accent-green);
+}
+
+.role-dot.instructor {
+  background: var(--accent-blue);
+}
+
+/* Unified Header Pill Buttons (Playground / Launch / Projector) */
+.btn-header-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.btn-header-pill:hover {
+  background: var(--bg-card-hover);
+  color: var(--text-bright);
+  border-color: var(--accent-blue);
+}
+
+.btn-playground-pill {
+  border-color: rgba(168, 85, 247, 0.32);
+  color: var(--tag-purple-text);
+  background: var(--accent-purple-subtle);
+}
+
+.btn-playground-pill:hover {
+  border-color: var(--accent-purple);
+  color: var(--text-bright);
+}
+
+.nav-link-playground {
+  color: var(--tag-purple-text) !important;
+  font-weight: 600;
+}
+
+.btn-cta-playground {
+  border-color: rgba(168, 85, 247, 0.35) !important;
+  color: var(--tag-purple-text) !important;
+}
+
+.btn-cta-playground:hover {
+  border-color: var(--accent-purple) !important;
+  background: var(--accent-purple-subtle) !important;
+}
+
+.btn-header-launch {
+  padding: 7px 14px !important;
+  font-size: 12.5px !important;
+}
+
+.btn-header-projector {
+  padding: 6px 12px !important;
+  font-size: 12.5px !important;
+}
+
+/* First-Touch Role Gate Modal */
+.role-gate-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(9, 12, 18, 0.72);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.role-gate-overlay.open {
+  opacity: 1;
+}
+
+.role-gate-card {
+  width: 100%;
+  max-width: 620px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  padding: 32px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  transform: translateY(8px) scale(0.985);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.role-gate-overlay.open .role-gate-card {
+  transform: translateY(0) scale(1);
+}
+
+.role-gate-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  margin-bottom: 16px;
+}
+
+.role-gate-title {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-bright);
+  margin-bottom: 8px;
+}
+
+.role-gate-subtitle {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+  margin-bottom: 24px;
+}
+
+.role-gate-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.role-choice-card {
+  text-align: left;
+  font-family: var(--font-sans);
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  padding: 20px;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.role-choice-card:hover {
+  transform: translateY(-2px);
+  background: var(--bg-card-hover);
+  border-color: var(--accent-blue);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+}
+
+.role-choice-card.selected {
+  border-color: var(--accent-blue);
+  box-shadow: 0 0 0 1px var(--accent-blue);
+}
+
+.role-choice-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.role-choice-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+}
+
+.role-choice-icon.student {
+  background: var(--accent-green-subtle);
+}
+
+.role-choice-icon.instructor {
+  background: var(--accent-blue-subtle);
+}
+
+.role-choice-arrow {
+  color: var(--text-muted);
+  font-size: 13px;
+  transition: transform 0.15s ease, color 0.15s ease;
+}
+
+.role-choice-card:hover .role-choice-arrow {
+  color: var(--accent-blue);
+  transform: translateX(2px);
+}
+
+.role-choice-name {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-bright);
+  letter-spacing: -0.01em;
+}
+
+.role-choice-desc {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+/* Polished Landing & Studio Surfaces */
+.landing-header {
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.curriculum-card {
+  border-radius: 12px;
+  padding: 24px;
+}
+
+.pillar-card {
+  border-radius: 12px;
+}
+
+.hero-code-card {
+  border-radius: 12px;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.28);
+}
+
+.mission-card {
+  border-radius: 10px;
+  border-left: 3px solid var(--accent-green);
+}
+
+.lesson-content-wrapper {
+  max-width: 72ch;
+}
+
+@media (max-width: 640px) {
+  .role-gate-card {
+    padding: 22px;
+  }
+  .role-gate-grid {
+    grid-template-columns: 1fr;
+  }
+  .btn-role-switch span:last-child {
+    display: none;
   }
 }
 

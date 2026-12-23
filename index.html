@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>OpenWay Code — Community Pathways to Computer Science</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=20261223v1">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
@@ -33,13 +33,18 @@
 
     <nav class="landing-nav-links">
       <a href="#curriculum" class="landing-nav-link">Curriculum</a>
-      <a href="playground.html" class="landing-nav-link" style="color: #c084fc; font-weight: 600;">🎮 Playground</a>
+      <a href="playground.html" class="landing-nav-link nav-link-playground">Playground</a>
       <a href="#pillars" class="landing-nav-link">Why OpenWay</a>
       <a href="#story" class="landing-nav-link">Our Story</a>
-      <a href="#facilitators" class="landing-nav-link">Educators</a>
-      <button id="themeToggleBtn" class="btn-icon" title="Toggle Light/Dark Theme"
-        style="margin-right: 4px;">☀️</button>
-      <a href="studio.html" class="btn-cta-primary" id="headerLaunchBtn" style="padding: 7px 16px; font-size: 13px;">
+      <a href="#facilitators" class="landing-nav-link" data-role-only="instructor">Educators</a>
+      <button type="button" id="roleSwitchBtn" class="btn-role-switch" data-role-switch title="Switch Student / Instructor view">
+        <span class="role-dot student"></span><span>Student</span>
+      </button>
+      <button id="themeToggleBtn" class="btn-icon" title="Toggle Light/Dark Theme">☀️</button>
+      <a href="instructor.html" class="btn-cta-secondary btn-header-projector" data-role-only="instructor">
+        Projector ↗
+      </a>
+      <a href="studio.html" class="btn-cta-primary btn-header-launch" id="headerLaunchBtn">
         Launch Studio ❯
       </a>
     </nav>
@@ -63,9 +68,11 @@
           <a href="studio.html" class="btn-cta-primary" id="heroStartBtn">
             <span>Start Lesson 1</span> <span>❯</span>
           </a>
-          <a href="playground.html" class="btn-cta-secondary"
-            style="border-color: rgba(168, 85, 247, 0.4); color: #d8b4fe;">
-            <span>🎮 Open Playground</span> <span>❯</span>
+          <a href="instructor.html" class="btn-cta-secondary" data-role-only="instructor">
+            <span>📽️ Open Projector Board</span> <span>❯</span>
+          </a>
+          <a href="playground.html" class="btn-cta-secondary btn-cta-playground">
+            <span>Open Playground</span> <span>❯</span>
           </a>
           <a href="#curriculum" class="btn-cta-secondary">
             <span>Explore 12 Lessons</span> <span>↓</span>
@@ -401,8 +408,8 @@
       </div>
     </section>
 
-    <!-- Educators & Volunteer Facilitators Section -->
-    <section class="pillars-section" id="facilitators" style="background: var(--bg-app);">
+    <!-- Educators & Volunteer Facilitators Section (Instructor View) -->
+    <section class="pillars-section" id="facilitators" data-role-only="instructor" style="background: var(--bg-app);">
       <div class="section-container">
         <div class="section-header">
           <div class="section-tag">For Teachers & Volunteers</div>
@@ -466,6 +473,9 @@
       </p>
     </div>
   </footer>
+
+  <!-- Role & View Controller -->
+  <script src="role.js?v=20261223v1"></script>
 
   <!-- Dynamic Progress & Theme Handler -->
   <script>
